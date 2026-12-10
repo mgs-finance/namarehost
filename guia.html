@@ -11,7 +11,7 @@ small{color:#638086}
 </style></head>
 <body><div class="c" id="msg"><div class="sp"></div>Abrindo o guia da estadia…</div>
 <script>
-/* Leitor do guia Na Maré v1.1.10 — os dados do guia ficam no próprio link, depois do "#".
+/* Leitor do guia Na Maré v1.1.11 — os dados do guia ficam no próprio link, depois do "#".
    Essa parte do link não é enviada ao servidor: a página monta o guia no celular do hóspede. */
 const GTEMAS={
   praia:{n:'Casa de Praia',d:'terracota e areia, clima de litoral',bg:'#FBF9F4',ink:'#2C2822',ac:'#A67C43',mut:'#8C8272',ln:'#EAE3D6',card:'#FFFFFF'},
@@ -426,7 +426,9 @@ async function lerLink(b64){
   try{
     var d=JSON.parse(await lerLink(m[1]));
     S={guia:d.g||{},prop:d.p||{},inv2:d.i||[]};
-    S.guia.fotos={capa:d.c||'',secs:{}};
+    S.guia.fotos={capa:'',secs:{}};
+    var pn=h.match(/(?:^|&)n=([^&]*)/), pc=h.match(/(?:^|&)c=([^&]*)/);
+    try{ if(pn) S.guia.hosp=decodeURIComponent(pn[1]).slice(0,40); if(pc) S.guia.senha=decodeURIComponent(pc[1]).slice(0,40); }catch(e){}
     var out=gGerar();
     document.open(); document.write(out.doc); document.close();
   }catch(e){ erroGuia('O link chegou cortado ou com erro. Peça ao anfitrião para enviar de novo.'); }
