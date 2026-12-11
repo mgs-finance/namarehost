@@ -1080,7 +1080,7 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
       </div>
       <div class="card" id="gLinkCard">
         <h3>📲 Link do guia para o celular</h3>
-        <p class="sub" style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:10px">Um <b>link fixo da casa</b>, igual para todos, que abre no navegador do iPhone e do Android sem baixar nada. O nome e o <b>código da porta de cada hóspede</b> vão num final curto do link, gerado a cada reserva. As fotos ficam só no arquivo e no PDF.</p>
+        <p class="sub" style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:10px">Um <b>link fixo da casa</b>, igual para todos, que abre no navegador do iPhone e do Android sem baixar nada. O nome e o <b>código da porta de cada hóspede</b> vão num final curto do link, gerado a cada reserva. As fotos (capa e seções) vão só pelo <b>link curto</b>; o link comprido abre sem fotos.</p>
         <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="gLinkSenhas" checked><span>Incluir a senha do portão do condomínio no link fixo (o código da porta nunca entra)</span></label>
         <div class="mfoot" style="justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-top:0">
           <button class="btn" onclick="guiaLinkGerar()">🔗 Gerar / atualizar link do guia</button>
@@ -3987,7 +3987,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.13 (dez/2026 · Guia: link curto sempre, com publicação automática no GitHub)';
+const NA_MARE_VERSAO='1.1.14 (dez/2026 · Guia: fotos no link curto)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
@@ -6338,7 +6338,7 @@ const GUIA_LEITOR='https://mgs-finance.github.io/namarehost/guia.html';
 const GLINK_ITENS=['wifi','checkin','portao','chegar','casa','regras','tech','praia','rest','mercado','emerg','partida'];
 async function guiaLinkMontar(){ // LINK FIXO da casa: igual para todos os hóspedes (sem nome e sem código da porta)
   gMigra(); const g=JSON.parse(JSON.stringify(S.guia||{}));
-  ['fotos','resId','hosp','senha','pessoas','placa','linkFixo','linkFixoEm','linkFixoDados','curto','curtoDados','curtoEm'].forEach(k=>delete g[k]);
+  ['fotos','resId','hosp','senha','pessoas','placa','linkFixo','linkFixoEm','linkFixoDados','linkArqDados','linkNFotos','curto','curtoDados','curtoEm'].forEach(k=>delete g[k]);
   const cb=document.getElementById('gLinkSenhas'); if(cb&&!cb.checked) g.senhaCond='';
   Object.keys(g.secs||{}).forEach(k=>{ if(!g.secs[k].on) delete g.secs[k]; });
   const inv=((typeof invItens==='function')?invItens():[]).map(i=>({cat:i.cat,nome:i.nome,qtd:i.qtd,guia:1}));
@@ -6348,8 +6348,14 @@ async function guiaLinkMontar(){ // LINK FIXO da casa: igual para todos os hósp
   const st=new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   const u8=new Uint8Array(await new Response(st).arrayBuffer());
   let bin=''; for(let i=0;i<u8.length;i+=8192) bin+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));
-  let h=2166136261; for(let i=0;i<json.length;i++){ h^=json.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } // impressão digital do conteúdo (só números)
-  return {url:GUIA_LEITOR+'#g='+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''), dados:'h'+h.toString(36)+'-'+json.length, bytes:u8};
+  const dig=t=>{ let h=2166136261; for(let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return 'h'+h.toString(36)+'-'+t.length; }; // impressão digital (só números e letras)
+  // Arquivo do link curto: igual ao link, mais as fotos (capa e fotos das seções). O link comprido não comporta fotos.
+  const fo=(S.guia&&S.guia.fotos)||{}, secsF={}; Object.keys(fo.secs||{}).forEach(k=>{ if(g.secs&&g.secs[k]&&fotoOk(fo.secs[k])) secsF[k]=fo.secs[k]; });
+  const dA=JSON.parse(json); dA.g.fotos={capa:fotoOk(fo.capa)?fo.capa:'',capaV:fo.capaV||0,secs:secsF};
+  const jsonA=JSON.stringify(dA);
+  const stA=new Blob([jsonA]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  const u8A=new Uint8Array(await new Response(stA).arrayBuffer());
+  return {url:GUIA_LEITOR+'#g='+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''), dados:dig(json), bytes:u8A, dadosArq:dig(jsonA), nFotos:(dA.g.fotos.capa?1:0)+Object.keys(secsF).length};
 }
 /* ===== Link curto: o guia vai num arquivo criptografado (g/<id>.json no GitHub do Na Maré);
    a chave fica só no link, depois do "#". Quem vê o arquivo no GitHub não consegue ler. O link nunca muda:
@@ -6357,7 +6363,7 @@ async function guiaLinkMontar(){ // LINK FIXO da casa: igual para todos os hósp
 const GUIA_CURTO='https://mgs-finance.github.io/namarehost/g/';
 function gB64u(u8){ let b=''; for(let i=0;i<u8.length;i+=8192) b+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function gCurtoUrl(){ const c=S.guia&&S.guia.curto; return (c&&c.id&&c.k)?GUIA_CURTO+'#'+c.id+'.'+c.k:''; }
-function gLinkBase(){ return gCurtoUrl()||(S.guia&&S.guia.linkFixo)||''; }
+function gLinkBase(){ return (S.guia&&S.guia.curtoDados&&gCurtoUrl())||(S.guia&&S.guia.linkFixo)||''; }
 async function gCurtoCriar(semRender){
   const p=S.guia; if(p.curto&&p.curto.id) return;
   const a='abcdefghijkmnpqrstuvwyzABCDEFGHJKLMNPQRSTUVWYZ23456789', r=crypto.getRandomValues(new Uint8Array(8));
@@ -6396,7 +6402,7 @@ async function gCurtoPublicar(r){ // envia g/<id>.json ao GitHub (Pages publica 
     const txt=await gCurtoCifrar(r);
     const p=await fetch(url,{method:'PUT',headers:h,body:JSON.stringify({message:'Guia do hóspede atualizado pelo Na Maré',content:btoa(txt),branch:'main',sha})});
     if(!p.ok){ _ghStatus='O GitHub recusou o envio (erro '+p.status+'). Tente de novo ou use o botão de baixar o arquivo.'; return false; }
-    S.guia.curtoDados=r.dados; S.guia.curtoEm=iso(new Date()); save(); _ghStatus='ok'; return true;
+    S.guia.curtoDados=r.dadosArq; S.guia.curtoEm=iso(new Date()); save(); _ghStatus='ok'; return true;
   }catch(e){ _ghStatus='Sem conexão com o GitHub agora. O app tenta de novo quando você gerar o link.'; return false; }
 }
 async function gCurtoArquivo(){
@@ -6407,7 +6413,7 @@ async function gCurtoArquivo(){
   const enc=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,r.bytes));
   const txt=JSON.stringify({v:1,iv:gB64u(iv),d:gB64u(enc)});
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'})); a.download=c.id+'.json'; document.body.appendChild(a); a.click(); a.remove();
-  S.guia.curtoDados=r.dados; S.guia.curtoEm=iso(new Date()); save(); guiaLinkRender();
+  S.guia.curtoDados=r.dadosArq; S.guia.curtoEm=iso(new Date()); save(); guiaLinkRender();
 }
 function guiaLinkHosp(base,nome,cod){ // acrescenta só o nome e o código deste hóspede ao link fixo
   let u=base||''; if(!u) return '';
@@ -6418,23 +6424,24 @@ async function guiaLinkGerar(){
   const out=document.getElementById('gLinkOut'); if(!out) return;
   let r; try{ r=await guiaLinkMontar(); }catch(e){ out.innerHTML='<div class="note">Este navegador não consegue gerar o link. Use o Chrome, o Edge ou o Safari atualizado.</div>'; return; }
   const p=S.guia||{}, mudou=p.linkFixoDados&&p.linkFixoDados!==r.dados;
-  if(!p.linkFixoDados||mudou){ p.linkFixo=r.url; p.linkFixoDados=r.dados; p.linkFixoEm=iso(new Date()); save(); }
-  if(!(p.curto&&p.curto.id)&&gGhCfg().tok){ await gCurtoCriar(true); }
-  if(p.curto&&p.curto.id&&gGhCfg().tok&&p.curtoDados!==r.dados){ _ghStatus='enviando'; guiaLinkRender(mudou); await gCurtoPublicar(r); }
+  if(!p.linkFixoDados||mudou){ p.linkFixo=r.url; p.linkFixoDados=r.dados; p.linkFixoEm=iso(new Date()); }
+  p.linkArqDados=r.dadosArq; p.linkNFotos=r.nFotos; save();
+  if(!(p.curto&&p.curto.id)){ await gCurtoCriar(true); }
+  if(p.curto&&p.curto.id&&gGhCfg().tok&&p.curtoDados!==r.dadosArq){ _ghStatus='enviando'; guiaLinkRender(mudou); await gCurtoPublicar(r); }
   guiaLinkRender(mudou);
 }
 function guiaLinkRender(mudou){
   const out=document.getElementById('gLinkOut'); if(!out) return; const p=S.guia||{};
   if(!p.linkFixo){ out.innerHTML=''; return; }
   const fixo=gLinkBase(), curto=gCurtoUrl(), nome=(p.hosp||'').trim(), n1=nome.split(/\s+/)[0], hosp=guiaLinkHosp(fixo,nome,p.senha);
-  const arqVelho=curto&&p.curtoDados!==p.linkFixoDados;
+  const arqVelho=curto&&p.curtoDados!==p.linkArqDados;
   const msg=(n1?'Olá, '+n1+'! ':'Olá! ')+'Este é o guia da casa, com Wi-Fi, check-in, como chegar e nossas dicas da região'+(p.senha?' (o código da porta já está nele)':'')+':\n'+hosp+'\n\nDica: salve na tela inicial do celular (iPhone: Compartilhar › Adicionar à Tela de Início; Android: menu ⋮ › Adicionar à tela inicial).';
   const secs=GSECOES.filter(sc=>GLINK_ITENS.includes(sc.id)&&p.secs&&p.secs[sc.id]&&p.secs[sc.id].on);
-  _glUrl=fixo; _glMsg=msg; _glHosp=hosp;
+  _glUrl=fixo; _glMsg=msg; _glHosp=hosp; _glLong=p.linkFixo||'';
   const em=p.linkFixoEm?new Date(p.linkFixoEm+'T12:00').toLocaleDateString('pt-BR'):'';
   out.innerHTML=(mudou&&!curto?'<div class="note" style="margin-bottom:8px">⚠️ <b>O guia mudou</b>, então o link fixo mudou também. Troque o link antigo nas mensagens programadas do Airbnb e nas placas.</div>':'')+
    '<div style="border:1px solid var(--line,#dde5e6);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--bg2,transparent)">'+
-   '<b style="font-size:13px">✂️ Link curto</b> <span style="font-size:11.5px;color:var(--muted)">· recomendado · nunca muda</span>'+
+   '<b style="font-size:13px">✂️ Link curto</b> <span style="font-size:11.5px;color:var(--muted)">· recomendado · nunca muda'+(p.linkNFotos?' · leva as '+p.linkNFotos+' foto'+(p.linkNFotos>1?'s':''):'')+'</span>'+
    (curto?'<p style="font-size:12.5px;margin:6px 0 8px;word-break:break-all"><b>'+glEsc(curto)+'</b></p>'+
      (_ghStatus==='enviando'?'<div class="note blue" style="margin-bottom:8px">⏳ Enviando o guia ao GitHub…</div>':
       (_ghStatus&&_ghStatus!=='ok'&&arqVelho?'<div class="note" style="margin-bottom:8px">⚠️ '+glEsc(_ghStatus)+'</div>':''))+
@@ -6445,19 +6452,20 @@ function guiaLinkRender(mudou){
      gGhBloco(true)
    :'<p style="font-size:12px;color:var(--muted);line-height:1.55;margin:6px 0 8px">Troca o link comprido por um de cerca de 75 caracteres, que não muda nem quando você edita o guia.</p><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="btn sm" onclick="gCurtoCriar()">✂️ Criar link curto</button><input id="gCurtoIn" placeholder="ou cole aqui o link curto que você já tem" style="flex:1;min-width:200px"><button class="btn sm ghost" onclick="gCurtoColar()">Usar</button></div>'+gGhBloco(false))+
    '</div>'+
+   (p.curtoDados?'<details style="margin-bottom:10px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Link comprido (reserva, sem fotos) e links de um item só</summary>':'')+
    '<div style="border:1px solid var(--line,#dde5e6);border-radius:12px;padding:12px;margin-bottom:10px">'+
-   '<b style="font-size:13px">1. Link fixo da casa'+(curto?' (o curto, acima)':' (versão comprida)')+'</b> <span style="font-size:11.5px;color:var(--muted)">· o mesmo para todos os hóspedes'+(em?' · desde '+em:'')+'</span>'+
+   '<b style="font-size:13px">1. Link fixo da casa'+(curto?' (o curto, acima)':' (versão comprida, sem fotos)')+'</b> <span style="font-size:11.5px;color:var(--muted)">· o mesmo para todos os hóspedes'+(em?' · desde '+em:'')+'</span>'+
    '<p style="font-size:12px;color:var(--muted);line-height:1.55;margin:6px 0 8px">Não tem nome nem código da porta. Cole uma vez nas mensagens programadas do Airbnb e no seu modelo de boas-vindas. Só muda se você editar o guia.</p>'+
-   '<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm" onclick="glCopiar(_glUrl,this)">📋 Copiar link fixo</button><a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+glEsc(fixo)+'">👀 Testar</a></div>'+
+   '<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm" onclick="glCopiar(_glLong,this)">📋 Copiar link comprido</button><a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+glEsc(p.linkFixo)+'">👀 Testar</a></div>'+
    (secs.length?'<label style="font-size:11px;font-weight:600;color:var(--muted);display:block;margin:10px 0 6px">LINK FIXO DE UM ITEM SÓ</label><div style="display:flex;flex-wrap:wrap;gap:6px">'+secs.map(sc=>'<button class="btn sm ghost" onclick="glCopiar(_glUrl+\'&s='+sc.id+'\',this)">📋 '+glEsc(sc.lb)+'</button>').join('')+'</div>':'')+
-   '</div>'+
+   '</div>'+(p.curtoDados?'</details>':'')+
    '<div style="border:1px solid var(--line,#dde5e6);border-radius:12px;padding:12px">'+
    '<b style="font-size:13px">2. Link deste hóspede</b> <span style="font-size:11.5px;color:var(--muted)">· muda a cada reserva</span>'+
    '<p style="font-size:12px;color:var(--muted);line-height:1.55;margin:6px 0 8px">'+(nome||p.senha?'É o link fixo com <b>'+(n1?glEsc(n1):'')+(n1&&p.senha?'</b> e o código <b>':'')+(p.senha?glEsc(p.senha):'')+'</b> no fim. O resto do guia é igual.':'Escolha o hóspede no topo da aba para colocar o nome e o código da porta dele.')+' Ao mandar a mensagem de check-in pela reserva, o app já inclui este link.</p>'+
    '<div style="display:flex;flex-wrap:wrap;gap:8px"><a class="btn sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(msg)+'">💬 Enviar no WhatsApp</a><button class="btn sm ghost" onclick="glCopiar(_glHosp,this)">📋 Copiar link do hóspede</button><button class="btn sm ghost" onclick="glCopiar(_glMsg,this)">📝 Copiar mensagem</button></div></div>'+
    '<p style="font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:10px">O código da porta nunca fica no link fixo. Quem recebe o link do hóspede vê o código dele, que você troca na próxima reserva. A senha do Wi-Fi fica no link fixo.</p>';
 }
-let _glHosp='';
+let _glHosp='', _glLong='';
 let _glUrl='', _glMsg='';
 async function glCopiar(t,b){ const o=b.textContent; let ok=false; try{ await navigator.clipboard.writeText(t); ok=true; }catch(e){}
   if(!ok){ try{ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); ok=document.execCommand('copy'); a.remove(); }catch(e){} }
