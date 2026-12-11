@@ -11,7 +11,7 @@ small{color:#638086}
 </style></head>
 <body><div class="c" id="msg"><div class="sp"></div>Abrindo o guia da estadia…</div>
 <script>
-/* Leitor do guia Na Maré v1.1.12 — os dados do guia ficam no próprio link, depois do "#".
+/* Leitor do guia Na Maré v1.1.14 — os dados do guia ficam no próprio link, depois do "#".
    Essa parte do link não é enviada ao servidor: a página monta o guia no celular do hóspede. */
 const GTEMAS={
   praia:{n:'Casa de Praia',d:'terracota e areia, clima de litoral',bg:'#FBF9F4',ink:'#2C2822',ac:'#A67C43',mut:'#8C8272',ln:'#EAE3D6',card:'#FFFFFF'},
@@ -436,7 +436,7 @@ async function lerLink(b64){
       d=JSON.parse(await new Response(s).text());
     } else d=JSON.parse(await lerLink(m[1]));
     S={guia:d.g||{},prop:d.p||{},inv2:d.i||[]};
-    S.guia.fotos={capa:'',secs:{}};
+    S.guia.fotos=(d.g&&d.g.fotos&&typeof d.g.fotos==='object')?d.g.fotos:{capa:'',secs:{}}; if(!S.guia.fotos.secs) S.guia.fotos.secs={};
     var pn=h.match(/(?:^|&)n=([^&]*)/), pc=h.match(/(?:^|&)c=([^&]*)/);
     try{ if(pn) S.guia.hosp=decodeURIComponent(pn[1]).slice(0,40); if(pc) S.guia.senha=decodeURIComponent(pc[1]).slice(0,40); }catch(e){}
     var out=gGerar();
