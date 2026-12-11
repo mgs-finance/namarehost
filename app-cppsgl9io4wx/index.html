@@ -3989,7 +3989,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.16 (dez/2026 · Guia: botão Link para o hóspede)';
+const NA_MARE_VERSAO='1.1.17 (dez/2026 · Guia: confere se o link curto está no ar)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
@@ -6356,7 +6356,7 @@ async function guiaLinkMontar(){ // LINK FIXO da casa: igual para todos os hósp
   const st=new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   const u8=new Uint8Array(await new Response(st).arrayBuffer());
   let bin=''; for(let i=0;i<u8.length;i+=8192) bin+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));
-  const dig=t=>{ let h=2166136261; for(let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return 'h'+h.toString(36)+'-'+t.length; }; // impressão digital (só números e letras)
+  const dig=gDig;
   // Arquivo do link curto: igual ao link, mais as fotos (capa e fotos das seções). O link comprido não comporta fotos.
   const fo=(S.guia&&S.guia.fotos)||{}, secsF={}; Object.keys(fo.secs||{}).forEach(k=>{ if(g.secs&&g.secs[k]&&fotoOk(fo.secs[k])) secsF[k]=fo.secs[k]; });
   const dA=JSON.parse(json); dA.g.fotos={capa:fotoOk(fo.capa)?fo.capa:'',capaV:fo.capaV||0,secs:secsF};
@@ -6382,6 +6382,22 @@ function gCurtoColar(){
   const v=(document.getElementById('gCurtoIn')||{}).value||''; const m=v.match(/#([A-Za-z0-9]{6,16})\.([A-Za-z0-9_-]{16,64})/);
   if(!m){ alert('Cole o link curto inteiro, como aparece no seu celular.'); return; }
   S.guia.curto={id:m[1],k:m[2]}; save(); guiaLinkGerar();
+}
+function gDig(t){ let h=2166136261; for(let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return 'h'+h.toString(36)+'-'+t.length; } // impressão digital (só números e letras)
+let _gVerif='';
+async function gCurtoVerificar(forcar){ // confere no GitHub Pages se o arquivo do link curto existe e abre com a chave
+  const p=S.guia, c=p&&p.curto; if(!c||!c.id) return false;
+  if(!forcar&&_gVerif===c.id+(p.linkArqDados||'')) return !!p.curtoDados;
+  _gVerif=c.id+(p.linkArqDados||'');
+  try{
+    const r=await fetch(GUIA_CURTO+c.id+'.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok){ if(p.curtoDados){ p.curtoDados=''; save(); } return false; }
+    const f=await r.json(), b=x=>Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')+'=='.slice(0,(4-x.length%4)%4)),ch=>ch.charCodeAt(0));
+    const key=await crypto.subtle.importKey('raw',b(c.k),'AES-GCM',false,['decrypt']);
+    const pl=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(f.iv)},key,b(f.d));
+    const txt=await new Response(new Blob([pl]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    const dg=gDig(txt); if(p.curtoDados!==dg){ p.curtoDados=dg; save(); } return true;
+  }catch(e){ return !!p.curtoDados; } // sem internet: mantém o que sabia
 }
 function gGhCfg(){ try{ return JSON.parse(localStorage.getItem('namare_gh')||'{}'); }catch(e){ return {}; } } // fica só neste aparelho, fora do backup
 function gGhSalvar(){
@@ -6421,7 +6437,7 @@ async function gCurtoArquivo(){
   const enc=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,r.bytes));
   const txt=JSON.stringify({v:1,iv:gB64u(iv),d:gB64u(enc)});
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'})); a.download=c.id+'.json'; document.body.appendChild(a); a.click(); a.remove();
-  S.guia.curtoDados=r.dadosArq; S.guia.curtoEm=iso(new Date()); save(); guiaLinkRender();
+  S.guia.curtoBaixadoEm=iso(new Date()); save(); guiaLinkRender();
 }
 function guiaLinkHosp(base,nome,cod){ // acrescenta só o nome e o código deste hóspede ao link fixo
   let u=base||''; if(!u) return '';
@@ -6435,6 +6451,7 @@ async function guiaLinkGerar(){
   if(!p.linkFixoDados||mudou){ p.linkFixo=r.url; p.linkFixoDados=r.dados; p.linkFixoEm=iso(new Date()); }
   p.linkArqDados=r.dadosArq; p.linkNFotos=r.nFotos; save();
   if(!(p.curto&&p.curto.id)&&gGhCfg().tok){ await gCurtoCriar(true); }
+  if(p.curto&&p.curto.id) await gCurtoVerificar(true);
   if(p.curto&&p.curto.id&&gGhCfg().tok&&p.curtoDados!==r.dadosArq){ _ghStatus='enviando'; guiaLinkRender(mudou); await gCurtoPublicar(r); }
   guiaLinkRender(mudou);
 }
@@ -6455,7 +6472,7 @@ function guiaLinkRender(mudou){
       (_ghStatus&&_ghStatus!=='ok'&&arqVelho?'<div class="note" style="margin-bottom:8px">⚠️ '+glEsc(_ghStatus)+'</div>':''))+
      (!arqVelho&&_ghStatus==='ok'?'<p style="font-size:12px;color:var(--muted);margin:0 0 8px">✅ Guia publicado automaticamente. O link já mostra a versão nova em cerca de 1 minuto.</p>':
      arqVelho&&gGhCfg().tok?'':
-     arqVelho?'<div class="note" style="margin-bottom:8px">⚠️ '+(p.curtoDados?'O guia mudou desde o último arquivo enviado. Baixe o arquivo de novo e troque no GitHub; o link continua o mesmo.':'Falta enviar o arquivo do guia: baixe abaixo e coloque na pasta <b>g</b> do GitHub (namarehost).')+'</div>':'<p style="font-size:12px;color:var(--muted);margin:0 0 8px">✅ Arquivo do guia em dia'+(p.curtoEm?' (enviado em '+new Date(p.curtoEm+'T12:00').toLocaleDateString('pt-BR')+')':'')+'.</p>')+
+     arqVelho?'<div class="note" style="margin-bottom:8px">⚠️ '+(p.curtoDados?'O guia mudou desde o último arquivo publicado. O link funciona, mas mostra a versão antiga até você publicar de novo.':'Este guia <b>ainda não está publicado</b>: o link curto não abre. Configure a publicação automática abaixo (recomendado) ou baixe o arquivo e suba na pasta <b>g</b> do GitHub.')+' <button class="btn sm ghost" style="margin-top:6px" onclick="gCurtoVerificar(true).then(()=>guiaLinkRender())">🔄 Já publiquei — conferir</button></div>':'<p style="font-size:12px;color:var(--muted);margin:0 0 8px">✅ Arquivo do guia em dia'+(p.curtoEm?' (enviado em '+new Date(p.curtoEm+'T12:00').toLocaleDateString('pt-BR')+')':'')+'.</p>')+
      (p.curtoDados?'<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm" onclick="glCopiar(gCurtoUrl(),this)">📋 Copiar link curto</button>':'<p style="font-size:12px;color:#8a5a00;margin:0 0 8px">Este link só funciona depois que o guia for publicado no GitHub. Até lá, não mande para hóspedes.</p><div style="display:flex;flex-wrap:wrap;gap:8px">')+'<button class="btn sm ghost" onclick="gCurtoArquivo()">⬇️ Baixar arquivo do guia ('+glEsc(p.curto.id)+'.json)</button><a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+glEsc(curto)+'">👀 Testar</a></div>'+
      gGhBloco(true)
    :'<p style="font-size:12px;color:var(--muted);line-height:1.55;margin:6px 0 8px">Troca o link comprido por um de cerca de 75 caracteres, que não muda nem quando você edita o guia.</p><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="btn sm" onclick="gCurtoCriar()">✂️ Criar link curto</button><input id="gCurtoIn" placeholder="ou cole aqui o link curto que você já tem" style="flex:1;min-width:200px"><button class="btn sm ghost" onclick="gCurtoColar()">Usar</button></div>'+gGhBloco(false))+
