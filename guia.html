@@ -11,7 +11,7 @@ small{color:#638086}
 </style></head>
 <body><div class="c" id="msg"><div class="sp"></div>Abrindo o guia da estadia…</div>
 <script>
-/* Leitor do guia Na Maré v1.1.11 — os dados do guia ficam no próprio link, depois do "#".
+/* Leitor do guia Na Maré v1.1.12 — os dados do guia ficam no próprio link, depois do "#".
    Essa parte do link não é enviada ao servidor: a página monta o guia no celular do hóspede. */
 const GTEMAS={
   praia:{n:'Casa de Praia',d:'terracota e areia, clima de litoral',bg:'#FBF9F4',ink:'#2C2822',ac:'#A67C43',mut:'#8C8272',ln:'#EAE3D6',card:'#FFFFFF'},
@@ -412,6 +412,7 @@ function gGerar(){
 }
 var S={guia:{},prop:{},inv2:[]};
 function erroGuia(t){document.getElementById('msg').innerHTML='<b>Não consegui abrir o guia.</b><br><small>'+t+'</small>';}
+function b64u(x){x=x.replace(/-/g,'+').replace(/_/g,'/');while(x.length%4)x+='=';return Uint8Array.from(atob(x),function(c){return c.charCodeAt(0)});}
 async function lerLink(b64){
   b64=b64.replace(/-/g,'+').replace(/_/g,'/'); while(b64.length%4) b64+='=';
   var bin=Uint8Array.from(atob(b64),function(c){return c.charCodeAt(0)});
@@ -420,11 +421,20 @@ async function lerLink(b64){
 }
 (async function(){
   try{ if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw-guia.js').catch(function(){}); }catch(e){}
-  var h=location.hash.replace(/^#/,''), m=h.match(/(?:^|&)g=([A-Za-z0-9_-]+)/);
-  if(!m){ erroGuia('O link chegou incompleto. Peça ao anfitrião para enviar de novo e toque nele inteiro.'); return; }
+  var h=location.hash.replace(/^#/,''), m=h.match(/(?:^|&)g=([A-Za-z0-9_-]+)/), mc=h.match(/^([A-Za-z0-9]{6,16})\.([A-Za-z0-9_-]{16,64})(?:&|$)/);
+  if(!m&&!mc){ erroGuia('O link chegou incompleto. Peça ao anfitrião para enviar de novo e toque nele inteiro.'); return; }
   if(typeof DecompressionStream==='undefined'){ erroGuia('Este navegador é antigo demais. Atualize o celular ou abra o link no Chrome ou no Safari atualizado.'); return; }
   try{
-    var d=JSON.parse(await lerLink(m[1]));
+    var d;
+    if(mc){ // link curto: o guia fica num arquivo criptografado; a chave só existe no link
+      var r=await fetch('g/'+mc[1]+'.json',{cache:'no-cache'});
+      if(!r.ok){ erroGuia('Este guia não está mais disponível. Peça ao anfitrião o link atualizado.'); return; }
+      var f=await r.json();
+      var key=await crypto.subtle.importKey('raw',b64u(mc[2]),'AES-GCM',false,['decrypt']);
+      var pl=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u(f.iv)},key,b64u(f.d));
+      var s=new Blob([pl]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      d=JSON.parse(await new Response(s).text());
+    } else d=JSON.parse(await lerLink(m[1]));
     S={guia:d.g||{},prop:d.p||{},inv2:d.i||[]};
     S.guia.fotos={capa:'',secs:{}};
     var pn=h.match(/(?:^|&)n=([^&]*)/), pc=h.match(/(?:^|&)c=([^&]*)/);
