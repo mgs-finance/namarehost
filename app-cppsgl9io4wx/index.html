@@ -3987,7 +3987,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.12 (dez/2026 · Guia: link curto que nunca muda)';
+const NA_MARE_VERSAO='1.1.13 (dez/2026 · Guia: link curto sempre, com publicação automática no GitHub)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
@@ -6358,16 +6358,46 @@ const GUIA_CURTO='https://mgs-finance.github.io/namarehost/g/';
 function gB64u(u8){ let b=''; for(let i=0;i<u8.length;i+=8192) b+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function gCurtoUrl(){ const c=S.guia&&S.guia.curto; return (c&&c.id&&c.k)?GUIA_CURTO+'#'+c.id+'.'+c.k:''; }
 function gLinkBase(){ return gCurtoUrl()||(S.guia&&S.guia.linkFixo)||''; }
-async function gCurtoCriar(){
+async function gCurtoCriar(semRender){
   const p=S.guia; if(p.curto&&p.curto.id) return;
-  const a='abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', r=crypto.getRandomValues(new Uint8Array(8));
+  const a='abcdefghijkmnpqrstuvwyzABCDEFGHJKLMNPQRSTUVWYZ23456789', r=crypto.getRandomValues(new Uint8Array(8));
   const id=Array.from(r,x=>a[x%a.length]).join(''), k=gB64u(crypto.getRandomValues(new Uint8Array(16)));
-  p.curto={id,k}; save(); guiaLinkRender();
+  p.curto={id,k}; save(); if(!semRender) guiaLinkGerar();
 }
 function gCurtoColar(){
   const v=(document.getElementById('gCurtoIn')||{}).value||''; const m=v.match(/#([A-Za-z0-9]{6,16})\.([A-Za-z0-9_-]{16,64})/);
   if(!m){ alert('Cole o link curto inteiro, como aparece no seu celular.'); return; }
-  S.guia.curto={id:m[1],k:m[2]}; save(); guiaLinkRender();
+  S.guia.curto={id:m[1],k:m[2]}; save(); guiaLinkGerar();
+}
+function gGhCfg(){ try{ return JSON.parse(localStorage.getItem('namare_gh')||'{}'); }catch(e){ return {}; } } // fica só neste aparelho, fora do backup
+function gGhSalvar(){
+  const t=(document.getElementById('gGhTok')||{}).value||'', rp=((document.getElementById('gGhRepo')||{}).value||'').trim()||'mgs-finance/namarehost';
+  const c=gGhCfg(); if(t.trim()) c.tok=t.trim(); c.repo=rp; try{ localStorage.setItem('namare_gh',JSON.stringify(c)); }catch(e){}
+  guiaLinkGerar();
+}
+function gGhRemover(){ try{ localStorage.removeItem('namare_gh'); }catch(e){} guiaLinkRender(); }
+async function gCurtoCifrar(r){
+  const c=S.guia.curto;
+  const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(c.k.replace(/-/g,'+').replace(/_/g,'/')+'=='.slice(0,(4-c.k.length%4)%4)),ch=>ch.charCodeAt(0)),'AES-GCM',false,['encrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const enc=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,r.bytes));
+  return JSON.stringify({v:1,iv:gB64u(iv),d:gB64u(enc)});
+}
+function gGhBloco(temCurto){ return (gGhCfg().tok?'<p style="font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:8px">🔄 Publicação automática ligada ('+glEsc(gGhCfg().repo||'mgs-finance/namarehost')+'): sempre que você gerar o link depois de mudar o guia, o app envia o arquivo sozinho. <a href="#" onclick="gGhRemover();return false">Desligar</a></p>':
+    '<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12.5px;font-weight:600">🔄 Publicar sozinho no GitHub (sem baixar arquivo)</summary><div style="font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px">Cole uma chave de acesso do GitHub com permissão só de <b>Contents: Read and write</b> no repositório. Ela fica guardada só neste aparelho e não vai no backup.<br>No GitHub: foto › Settings › Developer settings › Personal access tokens › Fine-grained tokens › Generate new token › Only select repositories: namarehost › Permissions › Contents: Read and write › Generate.</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><input id="gGhTok" type="password" autocomplete="off" placeholder="github_pat_…" style="flex:1;min-width:200px"><input id="gGhRepo" value="mgs-finance/namarehost" style="width:210px"><button class="btn sm" onclick="gGhSalvar()">Salvar e publicar</button></div></details>'+
+    (temCurto?'<p style="font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:8px">Sem a publicação automática: baixe o arquivo e arraste para a pasta <b>g</b> do repositório namarehost no GitHub (Add file › Upload files › Commit). O arquivo vai criptografado: no GitHub ninguém consegue ler; só abre com a chave que está no link.</p>':'')); }
+let _ghStatus='';
+async function gCurtoPublicar(r){ // envia g/<id>.json ao GitHub (Pages publica em ~1 minuto)
+  const cfg=gGhCfg(), c=S.guia.curto; if(!cfg.tok||!c) return false;
+  const url='https://api.github.com/repos/'+(cfg.repo||'mgs-finance/namarehost')+'/contents/g/'+c.id+'.json';
+  const h={'Authorization':'Bearer '+cfg.tok,'Accept':'application/vnd.github+json'};
+  try{
+    let sha; const g=await fetch(url+'?ref=main',{headers:h,cache:'no-store'}); if(g.ok) sha=(await g.json()).sha; else if(g.status===401||g.status===403){ _ghStatus='A chave do GitHub não foi aceita (vencida ou sem permissão). Crie outra e cole de novo.'; return false; }
+    const txt=await gCurtoCifrar(r);
+    const p=await fetch(url,{method:'PUT',headers:h,body:JSON.stringify({message:'Guia do hóspede atualizado pelo Na Maré',content:btoa(txt),branch:'main',sha})});
+    if(!p.ok){ _ghStatus='O GitHub recusou o envio (erro '+p.status+'). Tente de novo ou use o botão de baixar o arquivo.'; return false; }
+    S.guia.curtoDados=r.dados; S.guia.curtoEm=iso(new Date()); save(); _ghStatus='ok'; return true;
+  }catch(e){ _ghStatus='Sem conexão com o GitHub agora. O app tenta de novo quando você gerar o link.'; return false; }
 }
 async function gCurtoArquivo(){
   const c=S.guia.curto; if(!c) return;
@@ -6389,6 +6419,8 @@ async function guiaLinkGerar(){
   let r; try{ r=await guiaLinkMontar(); }catch(e){ out.innerHTML='<div class="note">Este navegador não consegue gerar o link. Use o Chrome, o Edge ou o Safari atualizado.</div>'; return; }
   const p=S.guia||{}, mudou=p.linkFixoDados&&p.linkFixoDados!==r.dados;
   if(!p.linkFixoDados||mudou){ p.linkFixo=r.url; p.linkFixoDados=r.dados; p.linkFixoEm=iso(new Date()); save(); }
+  if(!(p.curto&&p.curto.id)&&gGhCfg().tok){ await gCurtoCriar(true); }
+  if(p.curto&&p.curto.id&&gGhCfg().tok&&p.curtoDados!==r.dados){ _ghStatus='enviando'; guiaLinkRender(mudou); await gCurtoPublicar(r); }
   guiaLinkRender(mudou);
 }
 function guiaLinkRender(mudou){
@@ -6404,10 +6436,14 @@ function guiaLinkRender(mudou){
    '<div style="border:1px solid var(--line,#dde5e6);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--bg2,transparent)">'+
    '<b style="font-size:13px">✂️ Link curto</b> <span style="font-size:11.5px;color:var(--muted)">· recomendado · nunca muda</span>'+
    (curto?'<p style="font-size:12.5px;margin:6px 0 8px;word-break:break-all"><b>'+glEsc(curto)+'</b></p>'+
-     (arqVelho?'<div class="note" style="margin-bottom:8px">⚠️ '+(p.curtoDados?'O guia mudou desde o último arquivo enviado. Baixe o arquivo de novo e troque no GitHub; o link continua o mesmo.':'Falta enviar o arquivo do guia: baixe abaixo e coloque na pasta <b>g</b> do GitHub (namarehost).')+'</div>':'<p style="font-size:12px;color:var(--muted);margin:0 0 8px">✅ Arquivo do guia em dia'+(p.curtoEm?' (enviado em '+new Date(p.curtoEm+'T12:00').toLocaleDateString('pt-BR')+')':'')+'.</p>')+
+     (_ghStatus==='enviando'?'<div class="note blue" style="margin-bottom:8px">⏳ Enviando o guia ao GitHub…</div>':
+      (_ghStatus&&_ghStatus!=='ok'&&arqVelho?'<div class="note" style="margin-bottom:8px">⚠️ '+glEsc(_ghStatus)+'</div>':''))+
+     (!arqVelho&&_ghStatus==='ok'?'<p style="font-size:12px;color:var(--muted);margin:0 0 8px">✅ Guia publicado automaticamente. O link já mostra a versão nova em cerca de 1 minuto.</p>':
+     arqVelho&&gGhCfg().tok?'':
+     arqVelho?'<div class="note" style="margin-bottom:8px">⚠️ '+(p.curtoDados?'O guia mudou desde o último arquivo enviado. Baixe o arquivo de novo e troque no GitHub; o link continua o mesmo.':'Falta enviar o arquivo do guia: baixe abaixo e coloque na pasta <b>g</b> do GitHub (namarehost).')+'</div>':'<p style="font-size:12px;color:var(--muted);margin:0 0 8px">✅ Arquivo do guia em dia'+(p.curtoEm?' (enviado em '+new Date(p.curtoEm+'T12:00').toLocaleDateString('pt-BR')+')':'')+'.</p>')+
      '<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm" onclick="glCopiar(gCurtoUrl(),this)">📋 Copiar link curto</button><button class="btn sm ghost" onclick="gCurtoArquivo()">⬇️ Baixar arquivo do guia ('+glEsc(p.curto.id)+'.json)</button><a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+glEsc(curto)+'">👀 Testar</a></div>'+
-     '<p style="font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:8px">Como atualizar: baixe o arquivo e arraste para a pasta <b>g</b> do repositório namarehost no GitHub (Add file › Upload files › Commit). O arquivo vai criptografado: no GitHub ninguém consegue ler; só abre com a chave que está no link.</p>'
-   :'<p style="font-size:12px;color:var(--muted);line-height:1.55;margin:6px 0 8px">Troca o link comprido por um de cerca de 75 caracteres, que não muda nem quando você edita o guia.</p><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="btn sm" onclick="gCurtoCriar()">✂️ Criar link curto</button><input id="gCurtoIn" placeholder="ou cole aqui o link curto que você já tem" style="flex:1;min-width:200px"><button class="btn sm ghost" onclick="gCurtoColar()">Usar</button></div>')+
+     gGhBloco(true)
+   :'<p style="font-size:12px;color:var(--muted);line-height:1.55;margin:6px 0 8px">Troca o link comprido por um de cerca de 75 caracteres, que não muda nem quando você edita o guia.</p><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="btn sm" onclick="gCurtoCriar()">✂️ Criar link curto</button><input id="gCurtoIn" placeholder="ou cole aqui o link curto que você já tem" style="flex:1;min-width:200px"><button class="btn sm ghost" onclick="gCurtoColar()">Usar</button></div>'+gGhBloco(false))+
    '</div>'+
    '<div style="border:1px solid var(--line,#dde5e6);border-radius:12px;padding:12px;margin-bottom:10px">'+
    '<b style="font-size:13px">1. Link fixo da casa'+(curto?' (o curto, acima)':' (versão comprida)')+'</b> <span style="font-size:11.5px;color:var(--muted)">· o mesmo para todos os hóspedes'+(em?' · desde '+em:'')+'</span>'+
