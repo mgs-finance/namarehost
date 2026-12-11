@@ -1075,7 +1075,8 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
         <div id="gSecs" style="max-height:52vh;overflow:auto"></div>
         <div class="mfoot" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
           <button class="btn sm ghost" onclick="openGuia()">🖨️ PDF</button>
-          <button class="btn" onclick="expGuiaHtml()">✨ Gerar guia do hóspede</button>
+          <button class="btn sm ghost" onclick="expGuiaHtml()">📄 Arquivo do guia (cópia)</button>
+          <button class="btn" onclick="glIrLink()">🔗 Link para o hóspede</button>
         </div>
       </div>
       <div class="card" id="gLinkCard">
@@ -1654,7 +1655,8 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
       <a href="#" download="guia.html" id="btnShareApp" class="btn" style="width:100%;display:block;text-align:center;text-decoration:none;box-sizing:border-box">⬇️ Baixar arquivo do guia (toque aqui)</a>
       <button type="button" id="btnShareFile" class="btn" style="width:100%;background:var(--mar2)">📤 Compartilhar / Salvar em Arquivos</button>
       <div id="appDestino" class="note" style="margin:0"><b>Para onde vai o arquivo?</b><br>• <b>iPhone:</b> toque em “Compartilhar / Salvar em Arquivos” e escolha <b>Salvar em Arquivos</b> (ou WhatsApp, e-mail, AirDrop). O baixar direto vai para <b>Arquivos › Downloads</b>.<br>• <b>Android:</b> pasta <b>Downloads</b> do celular.<br>• <b>Computador:</b> pasta Downloads do navegador.<br>O nome do arquivo é <b id="appNomeArq">guia.html</b>. <b>Para os hóspedes, mande o link do guia</b> (Guia do Hóspede › Gerar link), e não este arquivo: no iPhone, um arquivo .html aberto pelo WhatsApp ou pelo Arquivos aparece só como texto, sem visual e sem botões. O arquivo serve como cópia e para abrir no computador.</div>
-      <button type="button" id="btnCopyApp" class="btn ghost" style="width:100%">Copiar HTML (colar no Notas)</button>
+      <button type="button" id="btnIrLink" class="btn" style="width:100%;display:none;background:#F5B02E;color:#0C2B34">🔗 Quero o LINK para mandar ao hóspede</button>
+      <button type="button" id="btnCopyApp" class="btn ghost" style="width:100%">Copiar código da página (avançado)</button>
       <button type="button" id="btnCloseApp" class="btn ghost" style="width:100%">Fechar prévia</button>
     </div>
     <iframe id="appPrev" style="width:100%;height:56vh;border:1px solid var(--line);border-radius:14px;background:#FAF6EF"></iframe>
@@ -3987,7 +3989,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.15 (dez/2026 · Guia: aviso de link em vez de arquivo para hóspedes)';
+const NA_MARE_VERSAO='1.1.16 (dez/2026 · Guia: botão Link para o hóspede)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
@@ -6321,7 +6323,13 @@ function openGuia(){ // PDF elegante: capa + página de acesso rápido (2 págin
   document.getElementById('ovlGuia').classList.add('on');
 }
 let _appGerado=null, _appUrl=null;
-function mostrarApp(g,rotulo){ // prévia + link de download real (pronto ANTES do toque) + cópia garantida
+function glIrLink(){ // leva ao cartão do link e já gera
+  const o=document.getElementById('ovlApp'); if(o) o.classList.remove('on');
+  const c=document.getElementById('gLinkCard'); if(c&&c.scrollIntoView) c.scrollIntoView({behavior:'smooth',block:'start'});
+  guiaLinkGerar();
+}
+function mostrarApp(g,rotulo){
+  { const bl=document.getElementById('btnIrLink'); if(bl){ bl.style.display=/guia/i.test(rotulo||'')?'block':'none'; bl.onclick=glIrLink; } } // prévia + link de download real (pronto ANTES do toque) + cópia garantida
   _appGerado=g;
   document.getElementById('appPrev').srcdoc=g.doc;
   document.getElementById('rawApp').value=g.doc;
@@ -6426,7 +6434,7 @@ async function guiaLinkGerar(){
   const p=S.guia||{}, mudou=p.linkFixoDados&&p.linkFixoDados!==r.dados;
   if(!p.linkFixoDados||mudou){ p.linkFixo=r.url; p.linkFixoDados=r.dados; p.linkFixoEm=iso(new Date()); }
   p.linkArqDados=r.dadosArq; p.linkNFotos=r.nFotos; save();
-  if(!(p.curto&&p.curto.id)){ await gCurtoCriar(true); }
+  if(!(p.curto&&p.curto.id)&&gGhCfg().tok){ await gCurtoCriar(true); }
   if(p.curto&&p.curto.id&&gGhCfg().tok&&p.curtoDados!==r.dadosArq){ _ghStatus='enviando'; guiaLinkRender(mudou); await gCurtoPublicar(r); }
   guiaLinkRender(mudou);
 }
@@ -6448,7 +6456,7 @@ function guiaLinkRender(mudou){
      (!arqVelho&&_ghStatus==='ok'?'<p style="font-size:12px;color:var(--muted);margin:0 0 8px">✅ Guia publicado automaticamente. O link já mostra a versão nova em cerca de 1 minuto.</p>':
      arqVelho&&gGhCfg().tok?'':
      arqVelho?'<div class="note" style="margin-bottom:8px">⚠️ '+(p.curtoDados?'O guia mudou desde o último arquivo enviado. Baixe o arquivo de novo e troque no GitHub; o link continua o mesmo.':'Falta enviar o arquivo do guia: baixe abaixo e coloque na pasta <b>g</b> do GitHub (namarehost).')+'</div>':'<p style="font-size:12px;color:var(--muted);margin:0 0 8px">✅ Arquivo do guia em dia'+(p.curtoEm?' (enviado em '+new Date(p.curtoEm+'T12:00').toLocaleDateString('pt-BR')+')':'')+'.</p>')+
-     '<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm" onclick="glCopiar(gCurtoUrl(),this)">📋 Copiar link curto</button><button class="btn sm ghost" onclick="gCurtoArquivo()">⬇️ Baixar arquivo do guia ('+glEsc(p.curto.id)+'.json)</button><a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+glEsc(curto)+'">👀 Testar</a></div>'+
+     (p.curtoDados?'<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm" onclick="glCopiar(gCurtoUrl(),this)">📋 Copiar link curto</button>':'<p style="font-size:12px;color:#8a5a00;margin:0 0 8px">Este link só funciona depois que o guia for publicado no GitHub. Até lá, não mande para hóspedes.</p><div style="display:flex;flex-wrap:wrap;gap:8px">')+'<button class="btn sm ghost" onclick="gCurtoArquivo()">⬇️ Baixar arquivo do guia ('+glEsc(p.curto.id)+'.json)</button><a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+glEsc(curto)+'">👀 Testar</a></div>'+
      gGhBloco(true)
    :'<p style="font-size:12px;color:var(--muted);line-height:1.55;margin:6px 0 8px">Troca o link comprido por um de cerca de 75 caracteres, que não muda nem quando você edita o guia.</p><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="btn sm" onclick="gCurtoCriar()">✂️ Criar link curto</button><input id="gCurtoIn" placeholder="ou cole aqui o link curto que você já tem" style="flex:1;min-width:200px"><button class="btn sm ghost" onclick="gCurtoColar()">Usar</button></div>'+gGhBloco(false))+
    '</div>'+
@@ -6491,8 +6499,8 @@ document.getElementById('btnShareFile').addEventListener('click',async function(
 document.getElementById('btnCloseApp').addEventListener('click',()=>closeM('ovlApp'));
 async function copiarApp(b){
   if(!_appGerado)return;
-  try{ await navigator.clipboard.writeText(_appGerado.doc); b.textContent='✅ Copiado!'; setTimeout(()=>b.textContent='Copiar HTML (colar no Notas)',4000); }
-  catch(e){ b.textContent='⚠️ Abra no Safari'; setTimeout(()=>b.textContent='Copiar HTML (colar no Notas)',4000); }
+  try{ await navigator.clipboard.writeText(_appGerado.doc); b.textContent='✅ Copiado!'; setTimeout(()=>b.textContent='Copiar código da página (avançado)',4000); }
+  catch(e){ b.textContent='⚠️ Abra no Safari'; setTimeout(()=>b.textContent='Copiar código da página (avançado)',4000); }
 }
 
 /* ============ TARIFÁRIO ============ */
