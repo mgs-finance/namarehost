@@ -8,7 +8,6 @@
 <meta name="theme-color" content="#0C2B34">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>
-
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Na Maré · Gestão de Temporada</title>
 <meta name="claude:search" content="Sistema de gestão para anfitriões de aluguel de temporada (Airbnb, Booking): reservas, limpeza, tarifário, financeiro, estimativa do carnê-leão e guia do hóspede. Roda no navegador, com dados de exemplo no início. Parecido com um PMS ou planilha de aluguel por temporada.">
@@ -411,6 +410,44 @@ a.btn{text-decoration:none}
 .cal .d .px{display:block;font-size:8.5px;font-weight:700;margin-top:2px;opacity:.85}
 @media print{ body.pctr .app,body.pctr nav{display:none!important} body.pctr #ovlCtr{position:static;display:block!important;background:#fff} body.pctr #ovlCtr .modal{max-width:none;box-shadow:none;max-height:none;overflow:visible} }
 @media print{ body.pcta .app,body.pcta nav{display:none!important} body.pcta #ovlCtrAdm{position:static;display:block!important;background:#fff} body.pcta #ovlCtrAdm .modal{max-width:none;box-shadow:none} body.pcta #ovlCtrAdm .mfoot,body.pcta #ovlCtrAdm .fr,body.pcta #ovlCtrAdm .f,body.pcta #ovlCtrAdm h2{display:none!important} body.pcta #ctrAdmDoc{max-height:none;overflow:visible;border:none} }
+@media print{ body.pres .app,body.pres nav,body.pres .ovl:not(#ovlPdfRes){display:none!important}
+ body.pres #ovlPdfRes{position:static;display:block!important;background:#fff;padding:0}
+ body.pres #toast,body.pres #lkt,body.pres > *:not(#ovlPdfRes){display:none!important}
+ body.pres .prTab{font-size:10.5px} body.pres .prTab th,body.pres .prTab td{padding:5px 5px}
+ body.pres #ovlPdfRes .modal{max-width:none;box-shadow:none;padding:0;max-height:none;overflow:visible}
+ body.pres #ovlPdfRes h2,body.pres #ovlPdfRes .prCtrl,body.pres #ovlPdfRes .mfoot{display:none!important}
+ body.pres #prDoc{max-height:none;overflow:visible;border:none;padding:0}
+ body.pres .prV,body.pres .prTab tr{break-inside:avoid}
+ body.pres *{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
+.impBarra{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:0 0 12px}
+.impHd{cursor:pointer;user-select:none;align-items:center;gap:4px 10px;flex-wrap:wrap}
+.impHd>.sub{flex:1 1 160px}
+.impTog{margin-left:auto;flex:none;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:#14434F;font:700 20px/1 Montserrat,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.impTog:hover{background:#F6F1E7}
+.impFechado{padding-top:14px!important;padding-bottom:14px!important}
+.impFechado .impHd{margin-bottom:0!important}
+.lion .impTog{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+.prHead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #14434F;padding-bottom:10px;margin-bottom:14px;gap:12px}
+.prHead h1{font:800 22px/1.15 'Playfair Display',Georgia,serif;color:#0C2B34;margin:0}
+.prHead .ps{font-size:12px;color:#5b7077;margin-top:4px}
+.prHead .pl{font:700 12px Montserrat,system-ui,sans-serif;color:#17708A;text-align:right;white-space:nowrap}
+.prV{border:1.5px solid #d9e3e3;border-left:6px solid #17708A;border-radius:12px;padding:12px 14px;margin-bottom:10px;color:#0C2B34}
+.prV.urg{border-left-color:#C0533A;background:#fff6f3}
+.prV .pd{font:800 17px Montserrat,system-ui,sans-serif}
+.prV .pw{font-size:12px;font-weight:700;color:#5b7077;text-transform:uppercase;letter-spacing:.04em}
+.prV .pg{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;margin-top:8px;font-size:13.5px}
+.prV .pg b{display:block;font-size:11px;color:#5b7077;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.prV .pu{display:inline-block;margin-top:8px;background:#C0533A;color:#fff;font-weight:700;font-size:12px;padding:3px 10px;border-radius:99px}
+.prV .pok{display:inline-block;margin-top:8px;background:#E2F3EA;color:#1E5C3A;font-weight:700;font-size:12px;padding:3px 10px;border-radius:99px}
+.prChk{margin-top:8px;font-size:12.5px;color:#0C2B34}
+.prTab{width:100%;border-collapse:collapse;font-size:12px;color:#0C2B34;table-layout:auto}
+.prTab th{background:#14434F;color:#fff;text-align:left;padding:7px 8px;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+.prTab td{padding:7px 8px;border-bottom:1px solid #e3ebeb}
+.prTab tr:nth-child(even) td{background:#f6f9f9}
+.prTab .n{text-align:right;white-space:nowrap}
+.prTab tfoot td{font-weight:800;border-top:2px solid #14434F;background:#F6F1E7!important}
+.prDiv{margin-top:10px;background:#F6F1E7;border-radius:10px;padding:9px 12px;font-size:12.5px;color:#0C2B34}
+.prFoot{margin-top:14px;font-size:11px;color:#7a8c91;display:flex;justify-content:space-between}
 @media print{ body.ppc .app,body.ppc nav{display:none!important} body.ppc #ovlPc{position:static;display:block!important;background:#fff;padding:0} body.ppc #ovlPc .modal{max-width:none;box-shadow:none;padding:0} body.ppc #ovlPc .mfoot{display:none!important} body.ppc #pcDoc{max-height:none;overflow:visible;border:none} }
 .plk{background:#fff;border-radius:6px;box-shadow:0 2px 10px rgba(12,43,52,.12);margin:0 auto 14px;width:100%;max-width:520px;aspect-ratio:210/297;padding:8% 9%;display:flex;flex-direction:column;position:relative;overflow:hidden;color:#0C2B34;font-family:'Inter',system-ui,sans-serif}
 .plk .pk{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#17708A;font-weight:700}
@@ -663,7 +700,7 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
       </details>
     </div>
     <div class="card">
-      <div class="sech"><h2>Reservas do mês</h2><div style="display:flex;gap:8px"><button class="btn sm ghost" onclick="document.getElementById('csvFile').click()">📥 Importar CSV</button><button class="btn sm ghost" onclick="csvAjuda()" title="Como baixar o arquivo do Airbnb">?</button><input type="file" id="csvFile" accept=".csv,text/csv" style="display:none"><button class="btn sm ghost" onclick="document.getElementById('icsFile').click()">🔗 Sincronizar .ics de outro canal</button><input type="file" id="icsFile" accept=".ics,text/calendar" style="display:none"><button class="btn sm ghost" onclick="expIcs(this)">📅 Exportar agenda (.ics)</button><button class="btn sm ghost" onclick="expLembretes(this)" title="Arquivo de calendário com alarme: DARF, check-ins e viradas">🔔 Lembretes</button><button class="btn sm ghost" onclick="openBloqueio(null,pick||undefined)">🔒 Bloquear datas</button><button class="btn sm" onclick="openReserva(null,pick||undefined)">+ Nova reserva</button></div></div>
+      <div class="sech"><h2>Reservas do mês</h2><div style="display:flex;gap:8px"><button class="btn sm ghost" onclick="document.getElementById('csvFile').click()">📥 Importar CSV</button><button class="btn sm ghost" onclick="csvAjuda()" title="Como baixar o arquivo do Airbnb">?</button><input type="file" id="csvFile" accept=".csv,text/csv" style="display:none"><button class="btn sm ghost" onclick="document.getElementById('icsFile').click()">🔗 Sincronizar .ics de outro canal</button><input type="file" id="icsFile" accept=".ics,text/calendar" style="display:none"><button class="btn sm ghost" onclick="expIcs(this)">📅 Exportar agenda (.ics)</button><button class="btn sm ghost" onclick="expLembretes(this)" title="Arquivo de calendário com alarme: DARF, check-ins e viradas">🔔 Lembretes</button><button class="btn sm ghost" onclick="openPdfRes('completo')" title="Lista das reservas em PDF, com valores">📄 PDF</button><button class="btn sm ghost" onclick="openBloqueio(null,pick||undefined)">🔒 Bloquear datas</button><button class="btn sm" onclick="openReserva(null,pick||undefined)">+ Nova reserva</button></div></div>
       <div style="overflow-x:auto"><table><thead><tr>
         <th>Hóspede</th><th>Canal</th><th>Check-in</th><th>Check-out</th><th>Noites</th><th>Bruto</th><th>Comissão</th><th>Líquido</th><th>Status</th><th></th>
       </tr></thead><tbody id="tbRes"></tbody></table></div>
@@ -708,7 +745,7 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
   <!-- ================= LIMPEZA ================= -->
   <section id="tab-limp" class="hide">
     <div class="card">
-      <div class="sech"><h2>Viradas do mês</h2><span class="sub" id="limpSub"></span></div>
+      <div class="sech"><h2>Viradas do mês</h2><div style="display:flex;gap:8px;align-items:center"><span class="sub" id="limpSub"></span><button class="btn sm" onclick="openPdfRes('limpeza')" title="Agenda de faxinas sem valores, para a equipe de limpeza">📄 PDF para a limpeza</button></div></div>
       <div style="overflow-x:auto"><table><thead><tr><th>Data (check-out)</th><th>Hóspede que saiu</th><th>Responsável</th><th>WhatsApp</th><th>Custo</th><th>Status</th><th></th></tr></thead><tbody id="tbLimp"></tbody></table></div>
       <div class="note" style="margin-top:14px">Ao marcar uma virada como <b>feita</b>, o custo é lançado automaticamente como despesa de limpeza no Financeiro.</div>
     </div>
@@ -1043,7 +1080,7 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
           <div class="f"><label>Seu WhatsApp (botão do guia)</label><input id="gTel" placeholder="(11) 9____-____"></div>
         </div>
         <div class="f"><label>Mensagem de boas-vindas</label><textarea id="gMsg" rows="3"></textarea></div>
-        <div class="f"><label>Foto de capa do guia (opcional)</label><div class="fotorow" id="gCapaRow"></div>
+        <div class="f"><label>Foto de capa do guia (opcional)</label><div class="fotorow" id="gCapaRow" style="flex-wrap:wrap"></div>
           <small style="display:block;font-size:11px;color:var(--muted);margin-top:4px">Cada foto é reduzida para ~100 KB. Fotos de seção ficam dentro de cada seção abaixo.</small></div>
         <label class="chk" style="margin-top:6px"><input type="checkbox" id="gIntl"><span><b>🌐 Edição internacional</b> — gera o guia também em inglês e espanhol, com botão de troca de idioma</span></label>
         <div id="gIntlBox" style="display:none;margin-top:10px;padding:12px;background:#F7FAF9;border:1px solid var(--line);border-radius:12px">
@@ -1480,6 +1517,26 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
       <button class="btn sm ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('ctrAdmDoc').innerText).then(()=>this.textContent='✅ Copiado!').catch(()=>this.textContent='⚠️ Abra no Safari')">📋 Copiar</button>
       <button class="btn sm ghost" onclick="window.print()">🖨️ PDF</button>
       <button class="btn sm" onclick="closeM('ovlCtrAdm');document.body.classList.remove('pcta')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="ovl" id="ovlPdfRes">
+  <div class="modal" style="max-width:760px">
+    <h2>Reservas em PDF</h2>
+    <div class="fr prCtrl" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <div class="f"><label>Modelo</label><select id="prModelo" onchange="rPdfRes()"><option value="limpeza">Limpeza (sem valores)</option><option value="completo">Completo (com valores)</option></select></div>
+      <div class="f"><label>Período</label><select id="prPer" onchange="rPdfRes()"><option value="prox">Próximos 60 dias</option><option value="mes">Mês aberto no app</option><option value="seg">Mês seguinte</option></select></div>
+      <div class="f"><label>Check-in a partir de</label><input id="prIn" type="time" value="15:00" onchange="prHoras()"></div>
+      <div class="f"><label>Check-out até</label><input id="prOut" type="time" value="11:00" onchange="prHoras()"></div>
+    </div>
+    <div id="prDoc" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;max-height:58vh;overflow:auto"></div>
+    <div class="note prCtrl" style="margin-top:8px;font-size:11.5px">No PDF para a limpeza saem só o primeiro nome do hóspede, as datas e o número de pessoas: sem valores, telefone ou código da reserva. Em "Salvar PDF", escolha <b>Salvar como PDF</b> na janela de impressão. Se nada abrir aqui dentro do Claude, abra o Na Maré no navegador (Safari ou Chrome) ou use "Enviar no WhatsApp".</div>
+    <div class="mfoot" style="gap:8px;flex-wrap:wrap">
+      <button class="btn sm ghost" onclick="prWhats()">💬 Enviar no WhatsApp</button>
+      <button class="btn sm ghost" onclick="prCopiar(this)">📋 Copiar texto</button>
+      <button class="btn sm" onclick="prImprimir()">📄 Salvar PDF</button>
+      <button class="btn sm ghost" onclick="closeM('ovlPdfRes');document.body.classList.remove('pres')">Fechar</button>
     </div>
   </div>
 </div>
@@ -3989,7 +4046,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.17 (dez/2026 · Guia: confere se o link curto está no ar)';
+const NA_MARE_VERSAO='1.1.23 (dez/2026 · Guia: foto de capa por link aparece até no link comprido)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
@@ -4204,7 +4261,7 @@ const catInfo=c=>CATS.find(x=>x[0]===c)||['outros','Outros',false];
 /* ================= CÁLCULOS ================= */
 function noites(r){ return Math.max(0,Math.round((pd(r.checkout)-pd(r.checkin))/864e5)); }
 function bruto(r){ return (+r.val||0)+(+r.tx||0); }
-function comissao(r){ return bruto(r)*((S.cfg.com[r.canal]||0)/100); }
+function comissao(r){ if(typeof r.com==='number'&&r.com>=0) return r.com; return bruto(r)*((S.cfg.com[r.canal]||0)/100); }
 function liquido(r){ return bruto(r)-comissao(r); }
 function inMonth(dateStr,y,m){ const d=pd(dateStr); return d.getFullYear()===y&&d.getMonth()===m; }
 function dataCaixa(r){ return r.receb || r.checkin; } // regime de caixa: vale o recebimento; sem ele, o check-in
@@ -4552,7 +4609,42 @@ function marcarLimp(id){
   save(); render();
 }
 
-function rImp(){
+
+/* ============ IMPOSTOS: blocos recolhíveis (+ / −) ============ */
+function impColapsar(){
+  const sec=document.getElementById('tab-imp'); if(!sec||sec.dataset.col) return; sec.dataset.col='1';
+  const tit=document.getElementById('titCard'), fech=document.getElementById('fechCard');
+  if(tit) sec.insertBefore(tit,sec.firstElementChild);
+  if(fech&&tit) sec.insertBefore(fech,tit.nextSibling);
+  const blocos=[];
+  [...sec.children].forEach(el=>{ if(el.classList.contains('grid')&&el.querySelector(':scope>.card')) [...el.children].forEach(c=>blocos.push(c)); else blocos.push(el); });
+  const barra=document.createElement('div'); barra.className='impBarra';
+  barra.innerHTML='<span>Toque no <b>+</b> para abrir cada assunto.</span><span><button type="button" class="btn sm ghost" data-a="1">Abrir tudo</button> <button type="button" class="btn sm ghost" data-a="0">Fechar tudo</button></span>';
+  sec.insertBefore(barra,sec.firstElementChild);
+  const tog=[];
+  blocos.forEach((el,idx)=>{
+    if(el===barra) return;
+    let hd=el.querySelector(':scope>.sech'); const h3=hd?null:el.querySelector(':scope>h3');
+    if(!hd&&h3){ hd=document.createElement('div'); hd.style.display='flex'; el.insertBefore(hd,h3); hd.appendChild(h3); h3.style.margin='0'; }
+    if(!hd) return;
+    if(!el.classList.contains('card')) el.classList.add('card');
+    const key=el.id||('imp'+idx);
+    const corpo=document.createElement('div'); corpo.className='impCorpo';
+    let n=hd.nextSibling; while(n){ const nx=n.nextSibling; corpo.appendChild(n); n=nx; }
+    el.appendChild(corpo);
+    const b=document.createElement('button'); b.type='button'; b.className='impTog'; b.setAttribute('aria-label','Abrir ou fechar');
+    hd.appendChild(b); hd.classList.add('impHd');
+    const def=key==='titCard'||key==='fechCard';
+    const set=(ab,guardar)=>{ corpo.style.display=ab?'':'none'; b.textContent=ab?'−':'+'; el.classList.toggle('impFechado',!ab);
+      if(guardar){ AppState.impAb=AppState.impAb||{}; AppState.impAb[key]=ab; save(); } };
+    const ab0=AppState.impAb&&key in AppState.impAb?AppState.impAb[key]:def;
+    set(ab0,false); tog.push(set);
+    hd.addEventListener('click',e=>{ if(e.target.closest('input,select,a,label')||(e.target.closest('button')&&e.target!==b)) return; set(corpo.style.display==='none',true); });
+  });
+  barra.querySelectorAll('button').forEach(x=>x.addEventListener('click',()=>tog.forEach(f=>f(x.dataset.a==='1',true))));
+}
+
+function rImp(){ seguro(impColapsar);
   const fr=minhaFracao(), t=S.titular;
   { const ck=document.getElementById('clComisChk'); if(ck) ck.checked=AppState.clComis!==0; }
   document.getElementById('lionTitle').textContent='Estimativa do carnê-leão'+(fr<1?' · sua parte ('+t.pct+'%)':'')+' · '+MES[ym.m]+' '+ym.y;
@@ -4779,6 +4871,7 @@ function saveReserva(){
   } else { r.msgs={}; S.reservas.push(r); audit('Reserva criada',r.hosp+' · '+fdt(r.checkin)+'–'+fdt(r.checkout)+' · '+fmt(bruto(r))+' · '+(CANAL_NOME[r.canal]||r.canal)); }
   save(); closeM('ovlRes'); render();
 }
+function codPadrao(tel){ const d=String(tel||'').replace(/\D/g,''); return d.length>=8?d.slice(-4):gerarCodigo(); } // o Airbnb sugere a porta com os 4 últimos dígitos do celular do hóspede
 function gerarCodigo(){ return String(Math.floor(1000+Math.random()*9000)); }
 function armarExclusao(btn,cb){
   if(!btn){ cb(); return; }
@@ -5874,7 +5967,7 @@ function rGuia(){
   if(!sel._b){ sel._b=1; sel.addEventListener('change',()=>{
     p.resId=sel.value;
     const r=S.reservas.find(x=>x.id===sel.value);
-    if(r){ p.hosp=r.hosp; p.senha=r.codAcesso||(r.codAcesso=gerarCodigo()); p.pessoas=''; p.placa=''; } setTimeout(()=>{try{guiaLinkRender()}catch(e){}},0);
+    if(r){ p.hosp=r.hosp; p.senha=r.codAcesso||(r.codAcesso=codPadrao(r.tel)); p.pessoas=r.pes?String(r.pes):''; p.placa=''; } setTimeout(()=>{try{guiaLinkRender()}catch(e){}},0);
     save(); rGuia();
   }); }
   // temas
@@ -5885,7 +5978,12 @@ function rGuia(){
   // seções
   const cr=document.getElementById('gCapaRow'), _chaveCapa=AppState.activeId;
   if(cr&&cr._ok!==_chaveCapa){ cr._ok=_chaveCapa; const f=p.fotos.capa;
-    cr.innerHTML=(f?'<img class="fthumb" src="'+f+'" alt="">':'')+'<input type="file" accept="image/*" id="gCapaIn">'+(f?'<button class="icobtn" id="gCapaDel" title="Remover">✕</button>':'');
+    cr.innerHTML=(f?'<img class="fthumb" src="'+htmlEsc(f)+'" alt="">':'')+'<input type="file" accept="image/*" id="gCapaIn">'+(f?'<button class="icobtn" id="gCapaDel" title="Remover">✕</button>':'')+
+      '<div style="flex-basis:100%;margin-top:6px;font-size:12px;color:var(--muted)">ou cole o <b>link</b> de uma foto já publicada (por exemplo, a foto de capa do seu anúncio: no Airbnb, clique com o botão direito na foto → "Copiar endereço da imagem"). Foto por link aparece em qualquer link do guia, curto ou comprido.</div>'+
+      '<div style="display:flex;gap:6px;flex-basis:100%"><input id="gCapaUrl" placeholder="https://..." value="'+(fotoUrlOk(f)?htmlEsc(f):'')+'" style="flex:1"><button class="btn sm ghost" id="gCapaUrlOk">Usar link</button></div>';
+    document.getElementById('gCapaUrlOk').addEventListener('click',()=>{ const u=(document.getElementById('gCapaUrl').value||'').trim();
+      if(!fotoUrlOk(u)){ aviso('Esse link não parece o endereço de uma foto (precisa começar com https://).'); return; }
+      p.fotos.capa=u; const im=new Image(); im.onload=()=>{ p.fotos.capaV=im.naturalHeight>im.naturalWidth*1.1?1:0; save(); rGuia(); }; im.src=u; save(); cr._ok=0; rGuia(); });
     document.getElementById('gCapaIn').addEventListener('change',e=>lerFoto(e.target.files[0],(u,w,a)=>{ if(u){ p.fotos.capa=u; p.fotos.capaV=a>w*1.1?1:0; save(); } cr._ok=0; rGuia(); },1400));
     const dl=document.getElementById('gCapaDel'); if(dl) dl.addEventListener('click',()=>{ p.fotos.capa=''; p.fotos.capaV=0; save(); cr._ok=0; rGuia(); });
   }
@@ -5996,6 +6094,7 @@ function linhasTx(tx){ return (tx||'').split(/\n+/).map(l=>l.replace(/^\s*([•\
 function linkify(h){ // telefones viram toque-para-ligar e endereços web viram links
   return h.replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')
           .replace(/(\(?\b\d{2}\)?\s?)?\b\d{4,5}-?\d{4}\b|\b19[0-9]\b/g,m=>'<a class="tel" href="tel:'+m.replace(/\D/g,'')+'">'+m+'</a>'); }
+function fotoUrlOk(f){ return typeof f==='string'&&f.length<=600&&/^https:\/\/[A-Za-z0-9.\-]+\/[A-Za-z0-9._~\/%\-+=&?:,]+$/.test(f); } // foto hospedada (ex.: foto do anúncio): cabe no link
 function fotoOk(f){ return typeof f==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(f); }
 function invItens(){ const st=(typeof P!=='undefined'&&P&&P.inv2)?P:S; return (st.inv2||[]).filter(i=>i.guia); }
 function lerFoto(file,cb,max){ // reduz a foto no próprio celular antes de guardar (seções: 1000px; capa: 1400px, mais nítida)
@@ -6134,7 +6233,7 @@ function gGerar(){
     en:'<svg viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0 60 40M60 0 0 40" stroke="#fff" stroke-width="8"/><path d="M0 0 60 40M60 0 0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/></svg>',
     es:'<svg viewBox="0 0 60 40"><rect width="60" height="40" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/></svg>'
   };
-  const fotoCapa=fotoOk((p.fotos||{}).capa)?p.fotos.capa:'';
+  const fotoCapa=(fotoOk((p.fotos||{}).capa)||(typeof fotoUrlOk==='function'&&fotoUrlOk((p.fotos||{}).capa)))?p.fotos.capa:'';
   const landing='<section class="land">'+
     (fotoCapa?'<div class="lph'+((p.fotos||{}).capaV?' lphv':'')+'"><img src="'+fotoCapa+'" alt=""></div>':'<div class="lph lph0"><div class="lmono">'+mono+'</div></div>')+
     '<div class="lcard"><div class="lk">Guia de</div><div class="lt">Boas-vindas</div>'+
@@ -6349,6 +6448,7 @@ async function guiaLinkMontar(){ // LINK FIXO da casa: igual para todos os hósp
   ['fotos','resId','hosp','senha','pessoas','placa','linkFixo','linkFixoEm','linkFixoDados','linkArqDados','linkNFotos','curto','curtoDados','curtoEm'].forEach(k=>delete g[k]);
   const cb=document.getElementById('gLinkSenhas'); if(cb&&!cb.checked) g.senhaCond='';
   Object.keys(g.secs||{}).forEach(k=>{ if(!g.secs[k].on) delete g.secs[k]; });
+  const capaUrl=S.guia&&S.guia.fotos&&S.guia.fotos.capa; if(fotoUrlOk(capaUrl)) g.fotos={capa:capaUrl,capaV:S.guia.fotos.capaV?1:0,secs:{}}; // foto por link vai até no link comprido
   const inv=((typeof invItens==='function')?invItens():[]).map(i=>({cat:i.cat,nome:i.nome,qtd:i.qtd,guia:1}));
   const d={v:1,g,p:{nome:(S.prop&&S.prop.nome)||'',cid:(S.prop&&S.prop.cid)||'',resp:(S.prop&&S.prop.resp)||''},i:inv};
   const json=JSON.stringify(d);
@@ -6370,7 +6470,28 @@ async function guiaLinkMontar(){ // LINK FIXO da casa: igual para todos os hósp
    quando o guia muda, basta trocar o arquivo. */
 const GUIA_CURTO='https://mgs-finance.github.io/namarehost/g/';
 function gB64u(u8){ let b=''; for(let i=0;i<u8.length;i+=8192) b+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
-function gCurtoUrl(){ const c=S.guia&&S.guia.curto; return (c&&c.id&&c.k)?GUIA_CURTO+'#'+c.id+'.'+c.k:''; }
+/* Servidor de guias do Na Maré (Cloudflare Worker): guarda o guia criptografado de qualquer cliente, com fotos.
+   Com ele, todo cliente tem link curto e foto própria, sem GitHub. Vazio = modo antigo (GitHub do Marcelo). */
+const GUIA_SERVIDOR='';
+function gSrv(){ let u=''; try{ u=localStorage.getItem('namare_srv')||''; }catch(e){} u=u||GUIA_SERVIDOR; return u&&!u.endsWith('/')?u+'/':u; }
+function gCurtoUrl(){ const c=S.guia&&S.guia.curto; if(!(c&&c.id&&c.k)) return ''; return (c.srv?gSrv():GUIA_CURTO)+'#'+c.id+'.'+c.k; }
+function gCurtoArqUrl(c){ return c.srv?gSrv()+'d/'+c.id:GUIA_CURTO+c.id+'.json'; }
+let _srvStatus='';
+async function gSrvPublicar(r){ // cria (POST) ou atualiza (PUT) o guia no servidor do Na Maré
+  const p=S.guia; let c=p.curto;
+  if(!(c&&c.srv&&c.id&&c.edit)){ c={k:gB64u(crypto.getRandomValues(new Uint8Array(16))),srv:1}; }
+  const prev=p.curto; p.curto=c; let txt; try{ txt=await gCurtoCifrar(r); }finally{ p.curto=prev; }
+  try{
+    let res;
+    if(c.id) res=await fetch(gSrv()+'d/'+c.id,{method:'PUT',headers:{'Content-Type':'application/json','X-Edit-Key':c.edit},body:txt});
+    else res=await fetch(gSrv()+'d',{method:'POST',headers:{'Content-Type':'application/json'},body:txt});
+    if(res.status===413||txt.length>6*1024*1024){ _srvStatus='As fotos ficaram grandes demais (limite 6 MB). Use menos fotos ou fotos menores.'; return false; }
+    if(res.status===429){ _srvStatus='Muitas publicações hoje. Tente de novo amanhã.'; return false; }
+    if(!res.ok){ _srvStatus='Não consegui publicar agora (erro '+res.status+'). Tente de novo.'; return false; }
+    if(!c.id){ const j=await res.json(); c.id=j.id; c.edit=j.edit; }
+    p.curto=c; p.curtoDados=r.dadosArq; p.curtoEm=iso(new Date()); save(); _srvStatus='ok'; return true;
+  }catch(e){ _srvStatus='Sem internet agora. O app publica quando você gerar o link de novo.'; return false; }
+}
 function gLinkBase(){ return (S.guia&&S.guia.curtoDados&&gCurtoUrl())||(S.guia&&S.guia.linkFixo)||''; }
 async function gCurtoCriar(semRender){
   const p=S.guia; if(p.curto&&p.curto.id) return;
@@ -6390,7 +6511,7 @@ async function gCurtoVerificar(forcar){ // confere no GitHub Pages se o arquivo 
   if(!forcar&&_gVerif===c.id+(p.linkArqDados||'')) return !!p.curtoDados;
   _gVerif=c.id+(p.linkArqDados||'');
   try{
-    const r=await fetch(GUIA_CURTO+c.id+'.json?t='+Date.now(),{cache:'no-store'});
+    const r=await fetch(gCurtoArqUrl(c)+(c.srv?'':'?t='+Date.now()),{cache:'no-store'});
     if(!r.ok){ if(p.curtoDados){ p.curtoDados=''; save(); } return false; }
     const f=await r.json(), b=x=>Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')+'=='.slice(0,(4-x.length%4)%4)),ch=>ch.charCodeAt(0));
     const key=await crypto.subtle.importKey('raw',b(c.k),'AES-GCM',false,['decrypt']);
@@ -6451,6 +6572,10 @@ async function guiaLinkGerar(){
   if(!p.linkFixoDados||mudou){ p.linkFixo=r.url; p.linkFixoDados=r.dados; p.linkFixoEm=iso(new Date()); }
   p.linkArqDados=r.dadosArq; p.linkNFotos=r.nFotos; save();
   if(!(p.curto&&p.curto.id)&&gGhCfg().tok){ await gCurtoCriar(true); }
+  if(gSrv()){ // servidor do Na Maré: publica sozinho, para qualquer cliente
+    if(!(p.curto&&p.curto.srv)||p.curtoDados!==r.dadosArq){ _srvStatus='enviando'; guiaLinkRender(mudou); await gSrvPublicar(r); }
+    guiaLinkRender(mudou); return;
+  }
   if(p.curto&&p.curto.id) await gCurtoVerificar(true);
   if(p.curto&&p.curto.id&&gGhCfg().tok&&p.curtoDados!==r.dadosArq){ _ghStatus='enviando'; guiaLinkRender(mudou); await gCurtoPublicar(r); }
   guiaLinkRender(mudou);
@@ -6459,7 +6584,8 @@ function guiaLinkRender(mudou){
   const out=document.getElementById('gLinkOut'); if(!out) return; const p=S.guia||{};
   if(!p.linkFixo){ out.innerHTML=''; return; }
   const fixo=gLinkBase(), curto=gCurtoUrl(), nome=(p.hosp||'').trim(), n1=nome.split(/\s+/)[0], hosp=guiaLinkHosp(fixo,nome,p.senha);
-  const arqVelho=curto&&p.curtoDados!==p.linkArqDados;
+  const arqVelho=curto&&p.curtoDados!==p.linkArqDados, srvM=!!(p.curto&&p.curto.srv);
+  if(srvM){ _ghStatus=_srvStatus==='enviando'?'enviando':(_srvStatus==='ok'?'ok':_srvStatus); }
   const msg=(n1?'Olá, '+n1+'! ':'Olá! ')+'Este é o guia da casa, com Wi-Fi, check-in, como chegar e nossas dicas da região'+(p.senha?' (o código da porta já está nele)':'')+':\n'+hosp+'\n\nDica: salve na tela inicial do celular (iPhone: Compartilhar › Adicionar à Tela de Início; Android: menu ⋮ › Adicionar à tela inicial).';
   const secs=GSECOES.filter(sc=>GLINK_ITENS.includes(sc.id)&&p.secs&&p.secs[sc.id]&&p.secs[sc.id].on);
   _glUrl=fixo; _glMsg=msg; _glHosp=hosp; _glLong=p.linkFixo||'';
@@ -6470,11 +6596,11 @@ function guiaLinkRender(mudou){
    (curto?'<p style="font-size:12.5px;margin:6px 0 8px;word-break:break-all"><b>'+glEsc(curto)+'</b></p>'+
      (_ghStatus==='enviando'?'<div class="note blue" style="margin-bottom:8px">⏳ Enviando o guia ao GitHub…</div>':
       (_ghStatus&&_ghStatus!=='ok'&&arqVelho?'<div class="note" style="margin-bottom:8px">⚠️ '+glEsc(_ghStatus)+'</div>':''))+
-     (!arqVelho&&_ghStatus==='ok'?'<p style="font-size:12px;color:var(--muted);margin:0 0 8px">✅ Guia publicado automaticamente. O link já mostra a versão nova em cerca de 1 minuto.</p>':
-     arqVelho&&gGhCfg().tok?'':
+     (!arqVelho&&_ghStatus==='ok'?'<p style="font-size:12px;color:var(--muted);margin:0 0 8px">✅ Guia publicado. O link já mostra a versão nova'+(srvM?'.':' em cerca de 1 minuto.')+'</p>':
+     arqVelho&&(gGhCfg().tok||srvM)?'':
      arqVelho?'<div class="note" style="margin-bottom:8px">⚠️ '+(p.curtoDados?'O guia mudou desde o último arquivo publicado. O link funciona, mas mostra a versão antiga até você publicar de novo.':'Este guia <b>ainda não está publicado</b>: o link curto não abre. Configure a publicação automática abaixo (recomendado) ou baixe o arquivo e suba na pasta <b>g</b> do GitHub.')+' <button class="btn sm ghost" style="margin-top:6px" onclick="gCurtoVerificar(true).then(()=>guiaLinkRender())">🔄 Já publiquei — conferir</button></div>':'<p style="font-size:12px;color:var(--muted);margin:0 0 8px">✅ Arquivo do guia em dia'+(p.curtoEm?' (enviado em '+new Date(p.curtoEm+'T12:00').toLocaleDateString('pt-BR')+')':'')+'.</p>')+
-     (p.curtoDados?'<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm" onclick="glCopiar(gCurtoUrl(),this)">📋 Copiar link curto</button>':'<p style="font-size:12px;color:#8a5a00;margin:0 0 8px">Este link só funciona depois que o guia for publicado no GitHub. Até lá, não mande para hóspedes.</p><div style="display:flex;flex-wrap:wrap;gap:8px">')+'<button class="btn sm ghost" onclick="gCurtoArquivo()">⬇️ Baixar arquivo do guia ('+glEsc(p.curto.id)+'.json)</button><a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+glEsc(curto)+'">👀 Testar</a></div>'+
-     gGhBloco(true)
+     (p.curtoDados?'<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm" onclick="glCopiar(gCurtoUrl(),this)">📋 Copiar link curto</button>':'<p style="font-size:12px;color:#8a5a00;margin:0 0 8px">Este link só funciona depois que o guia for publicado no GitHub. Até lá, não mande para hóspedes.</p><div style="display:flex;flex-wrap:wrap;gap:8px">')+''+(srvM?'':'<button class="btn sm ghost" onclick="gCurtoArquivo()">⬇️ Baixar arquivo do guia ('+glEsc(p.curto.id)+'.json)</button>')+'<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+glEsc(curto)+'">👀 Testar</a></div>'+
+     (srvM?(arqVelho&&_srvStatus!=='enviando'?'<button class="btn sm" style="margin-top:8px" onclick="guiaLinkGerar()">🔄 Publicar de novo</button>':''):gGhBloco(true))
    :'<p style="font-size:12px;color:var(--muted);line-height:1.55;margin:6px 0 8px">Troca o link comprido por um de cerca de 75 caracteres, que não muda nem quando você edita o guia.</p><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="btn sm" onclick="gCurtoCriar()">✂️ Criar link curto</button><input id="gCurtoIn" placeholder="ou cole aqui o link curto que você já tem" style="flex:1;min-width:200px"><button class="btn sm ghost" onclick="gCurtoColar()">Usar</button></div>'+gGhBloco(false))+
    '</div>'+
    (p.curtoDados?'<details style="margin-bottom:10px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Link comprido (reserva, sem fotos) e links de um item só</summary>':'')+
@@ -6820,7 +6946,8 @@ function csvProcessar(txt,mapaManual){
     st: has(['status','situacao','estado']),
     cod: has(['codigodeconfirmacao','confirmationcode','numerodareserva','bookingnumber','reservationid','codigo'],['anuncio','listing']),
     tel: has(['contato','telefone','phone','contact']),
-    noi: has(['noites','nights','nnoites'])
+    noi: has(['noites','nights','nnoites']),
+    ad: has(['adultos','adults']), cr: has(['criancas','children']), be: has(['bebes','infants'])
   };
   if(M.val<0&&M.pago>-1) M.val=M.pago;
   if(mapaManual) M=Object.assign(M,mapaManual);
@@ -6847,9 +6974,10 @@ function csvProcessar(txt,mapaManual){
     const ci=csvData(l[M.ci],diaPrimeiro), co=csvData(l[M.co],diaPrimeiro);
     if(!ci||!co||co<=ci){ if(ehAjuste&&cod){ soltos.push({cod,total}); } else pulados++; return; }
     const stTxt=(g(l,M.st)+' '+tipo).toLowerCase();
-    const reg={cod,ci,co,hosp:(g(l,M.nom)||'Hóspede').trim()||'Hóspede',total,limp,ajuste:0,receb:dRec,cancel:/cancel/.test(stTxt)&&!ehAjuste,tel:g(l,M.tel).trim(),
-      noites:M.noi>-1?(+String(l[M.noi]).replace(/\D/g,'')||0):0};
-    if(cod){ if(grupos.has(cod)){ const G=grupos.get(cod); G.total+=total; G.limp+=limp; if(dRec&&(!G.receb||dRec<G.receb)) G.receb=dRec; } else grupos.set(cod,reg); }
+    const reg={cod,ci,co,hosp:(g(l,M.nom)||'Hóspede').trim()||'Hóspede',total,limp,serv:(M.serv>-1?serv:null),ajuste:0,receb:dRec,cancel:/cancel/.test(stTxt)&&!ehAjuste,tel:g(l,M.tel).trim(),
+      noites:M.noi>-1?(+String(l[M.noi]).replace(/\D/g,'')||0):0,
+      pes:[M.ad,M.cr,M.be].reduce((a,i)=>a+(i>-1?(+String(l[i]).replace(/\D/g,'')||0):0),0)};
+    if(cod){ if(grupos.has(cod)){ const G=grupos.get(cod); G.total+=total; G.limp+=limp; if(G.serv!==null) G.serv+=serv; if(dRec&&(!G.receb||dRec<G.receb)) G.receb=dRec; } else grupos.set(cod,reg); }
     else soltos.push(reg);
   });
   soltos.filter(s=>!s.ci&&s.cod&&grupos.has(s.cod)).forEach(s=>{ const G=grupos.get(s.cod); G.total+=s.total; G.ajuste+=s.total; ajustes++; });
@@ -6862,7 +6990,8 @@ function csvProcessar(txt,mapaManual){
     const pagaMesmoCancelada=r.cancel&&r.total>0; // cancelou, mas o anfitrião recebeu pela política de cancelamento: é rendimento
     const st=r.cancel&&!pagaMesmoCancelada?'cancelada':(r.co<hoje?'concluida':'confirmada');
     const noites=r.noites||Math.round((pd(r.co)-pd(r.ci))/864e5);
-    return {sel:!dup,dup:!!dup,hosp:r.hosp,canal,checkin:r.ci,checkout:r.co,val,tx:+tx.toFixed(2),st,cod:r.cod,tel:r.tel,noites,receb:r.receb&&r.receb!==r.ci?r.receb:'',ajuste:+r.ajuste.toFixed(2),cancPaga:pagaMesmoCancelada};
+    const novoInfo=dup&&(((r.receb&&r.receb!==r.ci)&&dup.receb!==r.receb)||(r.serv!==null&&r.serv!==undefined&&dup.com===undefined)||(r.pes&&!dup.pes)||(r.tel&&!dup.tel));
+    return {sel:!dup||!!novoInfo,dup:!!dup,upd:!!novoInfo,dupId:dup?dup.id:'',hosp:r.hosp,canal,checkin:r.ci,checkout:r.co,val,tx:+tx.toFixed(2),st,cod:r.cod,tel:r.tel,noites,receb:r.receb&&r.receb!==r.ci?r.receb:'',ajuste:+r.ajuste.toFixed(2),cancPaga:pagaMesmoCancelada,pes:r.pes||0,com:(r.serv!==null&&r.serv!==undefined?+r.serv.toFixed(2):null)};
   });
   _csvLinhas=sanear(_csvLinhas);
   if(!_csvLinhas.length){ if(!mapaManual){ csvMapear(cab,M,'Não achei nenhuma reserva com as colunas detectadas. Confira a associação abaixo.'); return; } aviso('Nenhuma reserva válida encontrada no arquivo.'); return; }
@@ -6896,26 +7025,38 @@ function csvAplicarMapa(){
   csvProcessar(window._csvTxt,m);
 }
 function csvRender(){
-  document.getElementById('csvBody').innerHTML=_csvLinhas.map((x,i)=>`<tr style="${x.dup?'opacity:.55':''}">
+  document.getElementById('csvBody').innerHTML=_csvLinhas.map((x,i)=>`<tr style="${x.dup&&!x.upd?'opacity:.55':''}">
     <td><input type="checkbox" ${x.sel?'checked':''} onchange="_csvLinhas[${i}].sel=this.checked"></td>
     <td class="b">${x.hosp}</td><td class="num">${fdt(x.checkin)}</td><td class="num">${fdt(x.checkout)}</td>
     <td class="num">${x.noites}</td><td class="num">${fmt(x.val+x.tx)}${x.tx?'<br><small style="color:var(--muted)">limpeza '+fmt(x.tx)+'</small>':''}${x.receb?'<br><small style="color:var(--muted)">recebido '+fdt(x.receb)+'</small>':''}</td>
-    <td>${x.dup?'<span class="tag">já existe</span>':(x.st==='cancelada'?'<span class="tag pend">cancelada</span>':'<span class="tag ok">nova</span>')}</td></tr>`).join('');
+    <td>${x.upd?'<span class="tag ok">atualiza</span>':x.dup?'<span class="tag">já existe</span>':(x.st==='cancelada'?'<span class="tag pend">cancelada</span>':'<span class="tag ok">nova</span>')}</td></tr>`).join('');
 }
 function csvToggleAll(){ const alvo=!_csvLinhas.every(x=>x.sel); _csvLinhas.forEach(x=>x.sel=alvo); csvRender(); }
 function csvImportar(){
   const sel=_csvLinhas.filter(x=>x.sel);
   if(!sel.length){aviso('Nenhuma reserva selecionada.');return;}
-  let add=0;
+  let add=0, upd=0;
   sel.forEach(x=>{
+    const ex=x.dup&&S.reservas.find(y=>y.id===x.dupId);
+    if(ex){ // já existe: completa com o que o arquivo traz de novo, sem apagar o que você editou
+      if(x.receb) ex.receb=x.receb;
+      if(x.com!==null&&x.com!==undefined&&x.com>=0) ex.com=x.com;
+      if(x.pes) ex.pes=x.pes;
+      if(x.tel&&!ex.tel) ex.tel=x.tel;
+      if(!ex.codAcesso) ex.codAcesso=codPadrao(ex.tel);
+      upd++; return;
+    }
     const r={id:uid(),hosp:x.hosp,canal:x.canal,checkin:x.checkin,checkout:x.checkout,
       val:x.val,tx:x.tx||0,st:x.st,tel:x.tel,obs:(x.cod?'Código '+x.cod:'')+(x.ajuste?' · ajuste do Airbnb '+fmt(x.ajuste):'')+(x.cancPaga?' · cancelada pelo hóspede com pagamento ao anfitrião':''),cod:x.cod};
+    if(x.com!==null&&x.com!==undefined&&x.com>=0) r.com=x.com; // taxa real cobrada pelo canal, lida do arquivo
+    if(x.pes) r.pes=x.pes; // adultos + crianças + bebês
     if(x.receb) r.receb=x.receb; // data em que o dinheiro entrou: é o mês do carnê-leão
+    r.codAcesso=codPadrao(r.tel); // mesmo código que o Airbnb sugere: 4 últimos dígitos do celular do hóspede
     S.reservas.push(r);
     add++;
   });
   save(); closeM('ovlCsv'); render();
-  aviso(add+' reserva(s) importada(s). Valores, taxa de limpeza e data de recebimento vieram do arquivo — confira uma ou duas reservas contra o painel do Airbnb.');
+  aviso(add+' reserva(s) importada(s)'+(upd?' e '+upd+' atualizada(s)':'')+'. Valores, taxa de limpeza e data de recebimento vieram do arquivo — confira uma ou duas reservas contra o painel do Airbnb.');
 }
 document.getElementById('csvFile').addEventListener('change',e=>{
   const f=e.target.files[0]; if(f) csvLer(f); e.target.value='';
@@ -7058,6 +7199,82 @@ function rManual(){
       <table style="width:100%"><tbody>${its.map(x=>`<tr><td style="width:30%;vertical-align:top"><b>${x[0]}</b></td><td>${x[1]}</td></tr>`).join('')}</tbody></table></details>`;
   }).join('')||'<div class="empty">Nada encontrado.</div>';
 }
+
+/* ============ RESERVAS EM PDF (limpeza / completo) ============ */
+const PR_DIAS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+function prDataLonga(d){ const x=pd(d); return {dia:String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0'), sem:PR_DIAS[x.getDay()]}; }
+function prHoraGuia(){ // lê "Check-in a partir das 15h" / "Check-out até 11:00" do texto do guia
+  let i='15:00',o='11:00'; try{ const t=Object.values((S.guia&&S.guia.secs)||{}).map(x=>x&&x.tx||'').join('\n');
+    const f=(re)=>{const m=t.match(re); return m?String(m[1]).padStart(2,'0')+':'+(m[2]||'00'):null;};
+    i=f(/check-?in[^0-9\n]{0,30}(\d{1,2})\s*(?:h|:)\s*(\d{2})?/i)||i; o=f(/check-?out[^0-9\n]{0,30}(\d{1,2})\s*(?:h|:)\s*(\d{2})?/i)||o; }catch(e){}
+  return {i,o}; }
+function prPrimeiroNome(n){ return String(n||'Hóspede').trim().split(/\s+/)[0]; }
+function prHoras(){ AppState.prIn=document.getElementById('prIn').value||'15:00'; AppState.prOut=document.getElementById('prOut').value||'11:00'; save(); rPdfRes(); }
+function prPeriodo(){
+  const per=document.getElementById('prPer').value, hoje=iso(new Date());
+  if(per==='prox') return {ini:hoje,fim:adias(hoje,60),rot:'Próximos 60 dias · a partir de '+fdt(hoje)};
+  let y=ym.y,m=ym.m; if(per==='seg'){ m++; if(m>11){m=0;y++;} }
+  const ini=y+'-'+String(m+1).padStart(2,'0')+'-01', fim=iso(new Date(y,m+1,0));
+  return {ini,fim,rot:MES[m]+' de '+y};
+}
+function openPdfRes(modelo){
+  document.getElementById('prModelo').value=modelo||'limpeza';
+  document.getElementById('prPer').value=modelo==='completo'?'mes':'prox';
+  if(!AppState.prIn){ const h=prHoraGuia(); AppState.prIn=h.i; AppState.prOut=h.o; }
+  document.getElementById('prIn').value=AppState.prIn||'15:00';
+  document.getElementById('prOut').value=AppState.prOut||'11:00';
+  rPdfRes(); document.getElementById('ovlPdfRes').classList.add('on');
+}
+function prDados(){
+  const P=prPeriodo(), modelo=document.getElementById('prModelo').value;
+  const ok=S.reservas.filter(r=>r.st!=='cancelada');
+  const campo=modelo==='limpeza'?'checkout':'checkin';
+  const rs=ok.filter(r=>r[campo]>=P.ini&&r[campo]<=P.fim).sort((a,b)=>a[campo].localeCompare(b[campo]));
+  return {P,modelo,ok,rs};
+}
+function prProximo(ok,r){ return ok.filter(x=>x.id!==r.id&&x.checkin>=r.checkout).sort((a,b)=>a.checkin.localeCompare(b.checkin))[0]; }
+function rPdfRes(){
+  const {P,modelo,ok,rs}=prDados(), hin=AppState.prIn||'15:00', hout=AppState.prOut||'11:00';
+  const prop=htmlEsc(S.prop.nome||'Minha casa'), cid=htmlEsc(S.prop.cid||'');
+  const head=(tit)=>`<div class="prHead"><div><h1>${tit}</h1><div class="ps">${prop}${cid?' · '+cid:''} · ${htmlEsc(P.rot)}</div></div><div class="pl">na maré</div></div>`;
+  const foot=`<div class="prFoot"><span>Gerado em ${fdt(iso(new Date()))}</span><span>na maré · @namarehost</span></div>`;
+  let h='';
+  if(modelo==='limpeza'){
+    h=head('Agenda de limpeza');
+    h+=rs.length?rs.map(r=>{
+      const D=prDataLonga(r.checkout), nx=prProximo(ok,r), mesmo=nx&&nx.checkin===r.checkout;
+      const nxTxt=nx?(()=>{const N=prDataLonga(nx.checkin); return `${N.sem}, ${N.dia} às ${hin}${nx.pes?' · '+nx.pes+' pessoa'+(nx.pes>1?'s':''):''}`;})():'sem reserva marcada';
+      return `<div class="prV${mesmo?' urg':''}"><div class="pw">${D.sem}</div><div class="pd">${D.dia} · faxina após as ${hout}</div>
+        <div class="pg"><div><b>Sai</b>${htmlEsc(prPrimeiroNome(r.hosp))}${r.pes?' · '+r.pes+' pessoa'+(r.pes>1?'s':''):''} · ${r.noites||Math.round((pd(r.checkout)-pd(r.checkin))/864e5)} noite(s)</div><div><b>Próxima entrada</b>${nxTxt}</div></div>
+        ${mesmo?'<span class="pu">⚡ Entra hóspede no mesmo dia: casa pronta até as '+hin+'</span>':(nx?'':'<span class="pok">Sem pressa: nenhuma entrada marcada depois</span>')}
+        <div class="prChk">☐ Casa limpa &nbsp; ☐ Roupa de cama e toalhas &nbsp; ☐ Lixo &nbsp; ☐ Reposição (papel, sabonete) &nbsp; ☐ Avisar quando terminar</div></div>`;
+    }).join(''):'<div class="empty">Nenhum check-out neste período.</div>';
+  } else {
+    h=head('Reservas');
+    const tot={b:0,c:0,l:0}; rs.forEach(r=>{tot.b+=bruto(r);tot.c+=comissao(r);tot.l+=liquido(r);});
+    const t=S.titular, fr=minhaFracao(), div=t&&t.ativo;
+    h+=rs.length?`<table class="prTab"><thead><tr><th>Hóspede</th><th>Entrada</th><th>Saída</th><th class="n">Noites</th><th class="n">Pessoas</th><th class="n">Bruto</th><th class="n">Taxa canal</th><th class="n">Líquido</th><th>Recebe</th></tr></thead><tbody>`+
+      rs.map(r=>`<tr><td>${htmlEsc(r.hosp)}${r.canal&&r.canal!=='airbnb'?' <small>('+htmlEsc(r.canal)+')</small>':''}</td><td>${fdt(r.checkin)}</td><td>${fdt(r.checkout)}</td><td class="n">${r.noites||Math.round((pd(r.checkout)-pd(r.checkin))/864e5)}</td><td class="n">${r.pes||'—'}</td><td class="n">${fmt(bruto(r))}</td><td class="n">${fmt(comissao(r))}</td><td class="n">${fmt(liquido(r))}</td><td>${fdt(r.receb||r.checkin)}</td></tr>`).join('')+
+      `</tbody><tfoot><tr><td colspan="5">Total · ${rs.length} reserva(s)</td><td class="n">${fmt(tot.b)}</td><td class="n">${fmt(tot.c)}</td><td class="n">${fmt(tot.l)}</td><td></td></tr></tfoot></table>`+
+      (div?`<div class="prDiv">Divisão do aluguel: você ${Math.round(fr*100)}% = <b>${fmt(tot.l*fr)}</b> · ${htmlEsc(t.n2||'coproprietário(a)')} ${100-Math.round(fr*100)}% = <b>${fmt(tot.l*(1-fr))}</b> (valores líquidos).</div>`:'')
+      :'<div class="empty">Nenhuma reserva neste período.</div>';
+  }
+  document.getElementById('prDoc').innerHTML=h+foot;
+}
+function prTexto(){
+  const {P,modelo,ok,rs}=prDados(), hin=AppState.prIn||'15:00', hout=AppState.prOut||'11:00';
+  if(modelo==='limpeza'){
+    return `🧹 Agenda de limpeza · ${S.prop.nome||'casa'}\n${P.rot}\n\n`+(rs.length?rs.map(r=>{const D=prDataLonga(r.checkout), nx=prProximo(ok,r), mesmo=nx&&nx.checkin===r.checkout;
+      return `• ${D.sem}, ${D.dia}: faxina após as ${hout}${r.pes?' ('+r.pes+' pessoas saindo)':''}${mesmo?`\n  ⚡ Entra hóspede no mesmo dia: pronta até as ${hin}`:(nx?`\n  Próxima entrada: ${fdt(nx.checkin)}${nx.pes?' · '+nx.pes+' pessoas':''}`:'')}`;}).join('\n'):'Nenhuma faxina no período.');
+  }
+  return `📅 Reservas · ${S.prop.nome||'casa'} · ${P.rot}\n\n`+rs.map(r=>`• ${r.hosp}: ${fdt(r.checkin)} a ${fdt(r.checkout)} · líquido ${fmt(liquido(r))}`).join('\n');
+}
+function prWhats(){ const tel=fone(S.limpezaPadrao&&S.limpezaPadrao.tel||''); const m=encodeURIComponent(prTexto());
+  window.open(document.getElementById('prModelo').value==='limpeza'&&tel?`https://wa.me/55${tel}?text=${m}`:`https://wa.me/?text=${m}`,'_blank'); }
+function prCopiar(b){ const t=prTexto(); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='✓ Copiado';setTimeout(()=>b.textContent='📋 Copiar texto',1500);}).catch(()=>{b.textContent='⚠️ Abra no navegador';}); }
+function prImprimir(){ document.body.classList.add('pres'); setTimeout(()=>window.print(),50); }
+window.addEventListener('afterprint',()=>document.body.classList.remove('pres'));
+
 function mnImprimir(){
   document.querySelectorAll('#mnBody details').forEach(d=>d.open=true);
   document.body.classList.add('pman'); window.print();
@@ -7660,7 +7877,9 @@ function rTitular(){
       <div style="margin-top:8px;font-size:12px">Imposto estimado de ${y} declarando sozinho: <b>${fmt(sozinho)}</b></div></div>`;
     return;
   }
-  box.innerHTML=`
+  const liqMes=S.reservas.filter(r=>r.st!=='cancelada'&&inMonth(r.receb||r.checkin,ym.y,ym.m)).reduce((a,r)=>a+liquido(r),0);
+  const mesBox=liqMes>0?`<div class="note" style="margin:0 0 10px;background:#F6F1E7;border-color:#e9dfc8;color:#0C2B34">Recebido em ${MES[ym.m]} (líquido do Airbnb): <b>${fmt(liqMes)}</b> → ${htmlEsc(n1)} <b>${fmt(liqMes*t.pct/100)}</b> · ${htmlEsc(n2)} <b>${fmt(liqMes*(100-t.pct)/100)}</b></div>`:'';
+  box.innerHTML=mesBox+`
     <div class="grid g32" style="gap:10px">
       <div class="cpcol"><h4>Declarando sozinho</h4>
         <div class="row tot"><span class="lbl">IR do ano ${y}</span><b class="num">${fmt(sozinho)}</b></div></div>

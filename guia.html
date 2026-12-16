@@ -4,6 +4,10 @@
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#14434F">
 <title>Guia da estadia</title>
+<meta name="description" content="Seu guia de boas-vindas: Wi-Fi, check-in, regras da casa e dicas da região.">
+<meta property="og:title" content="Guia da estadia">
+<meta property="og:description" content="Wi-Fi, check-in, regras da casa e dicas da região, tudo no celular.">
+<meta property="og:type" content="website">
 <style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F4F8F7;color:#14434F;font:16px/1.5 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
 .c{max-width:420px}.sp{width:34px;height:34px;border:3px solid #cfe0e2;border-top-color:#1C6E80;border-radius:50%;margin:0 auto 14px;animation:r 1s linear infinite}@keyframes r{to{transform:rotate(360deg)}}
@@ -11,7 +15,7 @@ small{color:#638086}
 </style></head>
 <body><div class="c" id="msg"><div class="sp"></div>Abrindo o guia da estadia…</div>
 <script>
-/* Leitor do guia Na Maré v1.1.14 — os dados do guia ficam no próprio link, depois do "#".
+/* Leitor do guia Na Maré v1.1.23 — os dados do guia ficam no próprio link, depois do "#".
    Essa parte do link não é enviada ao servidor: a página monta o guia no celular do hóspede. */
 const GTEMAS={
   praia:{n:'Casa de Praia',d:'terracota e areia, clima de litoral',bg:'#FBF9F4',ink:'#2C2822',ac:'#A67C43',mut:'#8C8272',ln:'#EAE3D6',card:'#FFFFFF'},
@@ -152,6 +156,7 @@ function linkify(h){ // telefones viram toque-para-ligar e endereços web viram 
   return h.replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')
           .replace(/(\(?\b\d{2}\)?\s?)?\b\d{4,5}-?\d{4}\b|\b19[0-9]\b/g,m=>'<a class="tel" href="tel:'+m.replace(/\D/g,'')+'">'+m+'</a>'); }
 function fotoOk(f){ return typeof f==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(f); }
+function fotoUrlOk(f){ return typeof f==='string'&&f.length<=600&&/^https:\/\/[A-Za-z0-9.\-]+\/[A-Za-z0-9._~\/%\-+=&?:,]+$/.test(f); } // foto hospedada (ex.: foto do anúncio): cabe no link
 function invItens(){ const st=(typeof P!=='undefined'&&P&&P.inv2)?P:S; return (st.inv2||[]).filter(i=>i.guia); }
 function fone(t){ // normaliza p/ wa.me: só dígitos, remove 55 duplicado
   let d=(t||'').replace(/\D/g,'');
@@ -284,7 +289,7 @@ function gGerar(){
     en:'<svg viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0 60 40M60 0 0 40" stroke="#fff" stroke-width="8"/><path d="M0 0 60 40M60 0 0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/></svg>',
     es:'<svg viewBox="0 0 60 40"><rect width="60" height="40" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/></svg>'
   };
-  const fotoCapa=fotoOk((p.fotos||{}).capa)?p.fotos.capa:'';
+  const fotoCapa=(fotoOk((p.fotos||{}).capa)||(typeof fotoUrlOk==='function'&&fotoUrlOk((p.fotos||{}).capa)))?p.fotos.capa:'';
   const landing='<section class="land">'+
     (fotoCapa?'<div class="lph'+((p.fotos||{}).capaV?' lphv':'')+'"><img src="'+fotoCapa+'" alt=""></div>':'<div class="lph lph0"><div class="lmono">'+mono+'</div></div>')+
     '<div class="lcard"><div class="lk">Guia de</div><div class="lt">Boas-vindas</div>'+
@@ -370,7 +375,7 @@ function gGerar(){
   '.x{width:auto;padding:0 22px 0 18px;gap:10px;grid-auto-flow:column}.x span{font:600 13px Jost,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#fff}'+
   '.shb .ln{display:block}.shb .ln:empty{height:.9em}.shb .bl{display:block;position:relative;padding-left:1.15em}.shb .bl::before{content:"•";position:absolute;left:.15em;color:'+T.ac+'}'+
   '.ft .rule{margin-bottom:14px}'+
-  '</style></head><body>'+
+  '</style><noscript><style>.sh[id$="-pt"]{display:block!important;position:static!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.sh[id$="-pt"] .shc{max-height:none!important;overflow:visible!important;border-radius:18px!important;margin:14px 0!important;box-shadow:0 1px 0 rgba(0,0,0,.06)}.sh .x,.sh .hd{display:none!important}</style></noscript></head><body>'+
   landing+langBtn+paginas+
   '<noscript><style>.langbar,.grid,.sh,.flags,.lgo{display:none!important}.land{min-height:auto}</style><div style="max-width:480px;margin:0 auto;padding:26px 22px;font-family:sans-serif">'+
   '<h1 style="font-family:serif">'+esc(B.pt.titulo).replace(/<br>/g,' ')+'</h1>'+
@@ -420,7 +425,7 @@ async function lerLink(b64){
   return await new Response(s).text();
 }
 (async function(){
-  try{ if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw-guia.js').catch(function(){}); }catch(e){}
+  try{ if('sw-guia.js' && 'serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw-guia.js').catch(function(){}); }catch(e){}
   var h=location.hash.replace(/^#/,''), m=h.match(/(?:^|&)g=([A-Za-z0-9_-]+)/), mc=h.match(/^([A-Za-z0-9]{6,16})\.([A-Za-z0-9_-]{16,64})(?:&|$)/);
   if(!m&&!mc){ erroGuia('O link chegou incompleto. Peça ao anfitrião para enviar de novo e toque nele inteiro.'); return; }
   if(typeof DecompressionStream==='undefined'){ erroGuia('Este navegador é antigo demais. Atualize o celular ou abra o link no Chrome ou no Safari atualizado.'); return; }
