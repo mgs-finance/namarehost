@@ -15,7 +15,7 @@ small{color:#638086}
 </style></head>
 <body><div class="c" id="msg"><div class="sp"></div>Abrindo o guia da estadia…</div>
 <script>
-/* Leitor do guia Na Maré v1.1.32 — os dados do guia ficam no próprio link, depois do "#".
+/* Leitor do guia Na Maré v1.1.33 — os dados do guia ficam no próprio link, depois do "#".
    Essa parte do link não é enviada ao servidor: a página monta o guia no celular do hóspede. */
 const GTEMAS={
   praia:{n:'Casa de Praia',d:'terracota e areia, clima de litoral',bg:'#FBF9F4',ink:'#2C2822',ac:'#A67C43',mut:'#8C8272',ln:'#EAE3D6',card:'#FFFFFF'},
@@ -286,11 +286,11 @@ function gGerar(){
     });
     { const mu=guiaUrlMapa(p.maps,p.end); if(mu) tiles+=link(mu,GICN.mapa,C.mapa,mu); }
     if(tel) tiles+=link('https://wa.me/55'+tel,GICN.whats,C.falar+(S.prop.resp?' '+esc(S.prop.resp):''),'+55 '+tel);
-    if(insta) tiles+=link('https://instagram.com/'+insta,GICN.insta,'@'+esc(insta),'@'+insta);
     { const i2=guiaInsta(p.insta2); if(i2&&i2!==insta) tiles+=link('https://instagram.com/'+i2,GICN.insta,'@'+esc(i2),'@'+i2);
       const ptx=String(p.insta2tx||'').trim();
       if(ptx){ const L=ptx.split(/\n/), t1=L.shift().trim()||'Parceiro', ic='<span style="font-size:24px;line-height:1;font-style:normal">🤍</span>', tt=esc(t1.replace(/\s*🤍\s*$/,''));
         tiles+=tile('parc-'+lang,ic,tt); sheets+=sheet('parc',ic,tt,'<p style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin-bottom:8px">'+({pt:'Patrocínio',en:'Sponsor',es:'Patrocinio'}[lang]||'Patrocínio')+'</p><p>'+blk(L.join('\n').trim())+'</p>'); } }
+    if(insta) tiles+=link('https://instagram.com/'+insta,GICN.insta,'@'+esc(insta),'@'+insta); // Instagram da casa por último
     const titPadrao=/^sua estadia come[cç]a aqui$/i.test((p.titulo||'').trim());
     const msgPadrao=/^que alegria receber voc/i.test((p.msg||'').trim());
     const DEFT={en:'Your stay begins here',es:'Tu estadía comienza aquí'};
