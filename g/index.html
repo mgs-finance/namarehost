@@ -15,7 +15,7 @@ small{color:#638086}
 </style></head>
 <body><div class="c" id="msg"><div class="sp"></div>Abrindo o guia da estadia…</div>
 <script>
-/* Leitor do guia Na Maré v1.1.30 — os dados do guia ficam no próprio link, depois do "#".
+/* Leitor do guia Na Maré v1.1.31 — os dados do guia ficam no próprio link, depois do "#".
    Essa parte do link não é enviada ao servidor: a página monta o guia no celular do hóspede. */
 const GTEMAS={
   praia:{n:'Casa de Praia',d:'terracota e areia, clima de litoral',bg:'#FBF9F4',ink:'#2C2822',ac:'#A67C43',mut:'#8C8272',ln:'#EAE3D6',card:'#FFFFFF'},
@@ -285,6 +285,7 @@ function gGerar(){
     { const mu=guiaUrlMapa(p.maps,p.end); if(mu) tiles+=link(mu,GICN.mapa,C.mapa,mu); }
     if(tel) tiles+=link('https://wa.me/55'+tel,GICN.whats,C.falar+(S.prop.resp?' '+esc(S.prop.resp):''),'+55 '+tel);
     if(insta) tiles+=link('https://instagram.com/'+insta,GICN.insta,'@'+esc(insta),'@'+insta);
+    { const i2=guiaInsta(p.insta2); if(i2&&i2!==insta) tiles+=link('https://instagram.com/'+i2,GICN.insta,'@'+esc(i2),'@'+i2); }
     const titPadrao=/^sua estadia come[cç]a aqui$/i.test((p.titulo||'').trim());
     const msgPadrao=/^que alegria receber voc/i.test((p.msg||'').trim());
     const DEFT={en:'Your stay begins here',es:'Tu estadía comienza aquí'};
