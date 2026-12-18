@@ -15,7 +15,7 @@ small{color:#638086}
 </style></head>
 <body><div class="c" id="msg"><div class="sp"></div>Abrindo o guia da estadia…</div>
 <script>
-/* Leitor do guia Na Maré v1.1.23 — os dados do guia ficam no próprio link, depois do "#".
+/* Leitor do guia Na Maré v1.1.30 — os dados do guia ficam no próprio link, depois do "#".
    Essa parte do link não é enviada ao servidor: a página monta o guia no celular do hóspede. */
 const GTEMAS={
   praia:{n:'Casa de Praia',d:'terracota e areia, clima de litoral',bg:'#FBF9F4',ink:'#2C2822',ac:'#A67C43',mut:'#8C8272',ln:'#EAE3D6',card:'#FFFFFF'},
@@ -271,6 +271,17 @@ function gGerar(){
         tiles+=tile(s.id+'-'+lang,ic,lb); sheets+=sheet(s.id,ic,lb,corpo);
       }
     });
+    (Array.isArray(p.extras)?p.extras:[]).forEach(x=>{ // seções criadas pelo anfitrião
+      if(!x||!x.on||!String(x.titulo||'').trim()) return;
+      const xid='x'+String(x.id||'').replace(/[^a-z0-9]/gi,'').slice(0,12), em=String(x.emoji||'⭐').slice(0,4);
+      const ic='<span style="font-size:24px;line-height:1;font-style:normal">'+esc(em)+'</span>';
+      const tit=esc(lang==='pt'?x.titulo:(x['titulo_'+lang]||x.titulo)), txt=lang==='pt'?(x.tx||''):(x['tx_'+lang]||x.tx||''), ls=linhasTx(txt);
+      let corpo;
+      if(ls.length>=2&&ls.filter(l=>/^[^:—–]{2,40}\s*[:—–]\s+\S/.test(l)).length>=Math.ceil(ls.length/2)){
+        corpo=ls.map(l=>{ const mm=l.match(/^([^:—–]{2,40})\s*[:—–]\s+(.*)$/); return mm?'<div class="il"><div class="ic">'+GI(iconeItem(mm[1]))+'</div><div><b>'+esc(mm[1])+'</b><p>'+linkify(esc(mm[2]))+'</p></div></div>':'<div class="il"><div><p>'+linkify(esc(l))+'</p></div></div>'; }).join('');
+      } else corpo='<p>'+blk(txt)+'</p>';
+      tiles+=tile(xid+'-'+lang,ic,tit); sheets+=sheet(xid,ic,tit,corpo);
+    });
     { const mu=guiaUrlMapa(p.maps,p.end); if(mu) tiles+=link(mu,GICN.mapa,C.mapa,mu); }
     if(tel) tiles+=link('https://wa.me/55'+tel,GICN.whats,C.falar+(S.prop.resp?' '+esc(S.prop.resp):''),'+55 '+tel);
     if(insta) tiles+=link('https://instagram.com/'+insta,GICN.insta,'@'+esc(insta),'@'+insta);
@@ -388,6 +399,7 @@ function gGerar(){
     else { const st=p.secs[s.id]; corpo=linkify(esc(st.tx))+(s.id==='checkin'&&p.senha?'<br><br>Código de entrada: <b>'+esc(p.senha)+'</b>':'')+(s.tipo==='portao'?'1. Portão do condomínio: <b>'+esc(p.senhaCond||'—')+'</b><br>2. Porta da casa: <b>'+esc(p.senha||'—')+'</b><br>3. Controle do portão: '+esc(p.controle||'na casa'):'')+(s.id==='casa'&&inventarioTexto()?'<br><br>'+esc(inventarioTexto()):'')+(((p.locais||{})[s.id]||[]).filter(x=>x&&x.nome).map(x=>'<br><br><b>'+esc(x.nome)+'</b>'+(x.end?' — '+esc(x.end):'')).join('')); }
     return '<details style="margin-bottom:10px;border:1px solid #ddd;border-radius:10px;padding:10px 14px"><summary style="cursor:pointer;font-weight:600">'+SEC_LBL.pt[s.id]+'</summary><div style="margin-top:8px;font-size:14px;line-height:1.7">'+corpo+'</div></details>';
   }).join('')+
+  (Array.isArray(p.extras)?p.extras:[]).filter(x=>x&&x.on&&String(x.titulo||'').trim()).map(x=>'<details style="margin-bottom:10px;border:1px solid #ddd;border-radius:10px;padding:10px 14px"><summary style="cursor:pointer;font-weight:600">'+esc((x.emoji||'')+' '+x.titulo)+'</summary><div style="margin-top:8px;font-size:14px;line-height:1.7">'+linkify(esc(x.tx||'')).replace(/\n/g,'<br>')+'</div></details>').join('')+
   '<p style="text-align:center;font-size:11px;color:#999;margin-top:20px">'+esc(prop)+' · feito na Maré</p>'+
   '</div></noscript>'+
   '<scr'+'ipt>function op(i){var e=document.getElementById(i.split("-").slice(0,-1).join("-")+"-"+(document.body.getAttribute("data-lang")||"pt"));if(!e)return;e.classList.add("on");try{if(!(history.state&&history.state.sh))history.pushState({sh:1},"")}catch(x){}}'+
