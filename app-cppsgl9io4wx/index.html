@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#0C2B34">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Na Maré · Gestão de Temporada</title>
 <meta name="claude:search" content="Sistema de gestão para anfitriões de aluguel de temporada (Airbnb, Booking): reservas, limpeza, tarifário, financeiro, estimativa do carnê-leão e guia do hóspede. Roda no navegador, com dados de exemplo no início. Parecido com um PMS ou planilha de aluguel por temporada.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,6 +28,14 @@ button{font-family:inherit;cursor:pointer;border:none;background:none}
 input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--mar);outline-offset:1px;border-color:var(--mar)}
 .app{display:flex;min-height:100vh}
+/* celular (iOS/Android): campos com 16px evitam o zoom automático do iPhone ao tocar; respeita o entalhe e a barra de gestos quando instalado */
+@media (max-width:820px){ input,select,textarea{font-size:16px} }
+@media (display-mode:standalone){
+  body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  html{background:#0C2B34}
+}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,select,label{touch-action:manipulation;-webkit-tap-highlight-color:rgba(23,112,138,.15)}
 
 /* ===== Sidebar ===== */
 .sb{width:224px;background:linear-gradient(180deg,var(--deep) 0%,var(--deep2) 100%);color:#CFE3E0;display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;height:100vh;height:100dvh;z-index:20;overflow:hidden}
@@ -1097,6 +1106,8 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
         <div class="f"><label>Endereço (aparece na capa)</label><input id="gEnd" placeholder="Rua, nº — bairro, Juquehy/SP"></div>
         <div class="fr">
           <div class="f"><label>Instagram (opcional)</label><input id="gInsta" placeholder="@pousodasgaivotas"></div>
+          <div class="f"><label>Outro Instagram: parceiro ou patrocínio (opcional)</label><input id="gInsta2" placeholder="@sua_mesa_"></div>
+          <div class="f" style="grid-column:1/-1"><label>Texto do parceiro / patrocínio (opcional · a 1ª linha vira o título do botão no guia)</label><textarea id="gInsta2Tx" rows="5" placeholder="Um toque especial à mesa 🤍&#10;As toalhas foram feitas pela..."></textarea></div>
           <div class="f"><label>Link do Google Maps (opcional)</label><input id="gMaps" placeholder="https://maps.app.goo.gl/…"></div>
         </div>
         <label style="font-size:11.5px;font-weight:600;color:var(--muted);display:block;margin:12px 0 6px">TEMA VISUAL DO GUIA</label>
@@ -1110,7 +1121,9 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
         <h3>Seções do guia</h3>
         <p class="sub" style="font-size:12px;color:var(--muted);margin-bottom:10px">Ligue só o que faz sentido. Toque no título para editar o conteúdo.</p>
         <div id="gSecs" style="max-height:52vh;overflow:auto"></div>
+        <div id="gExtras" style="margin-top:12px"></div>
         <div class="mfoot" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <button class="btn sm ghost" onclick="document.getElementById('invCard').scrollIntoView({behavior:'smooth',block:'start'})">✏️ Itens de "A casa"</button>
           <button class="btn sm ghost" onclick="openGuia()">🖨️ PDF</button>
           <button class="btn sm ghost" onclick="expGuiaHtml()">📄 Arquivo do guia (cópia)</button>
           <button class="btn" onclick="glIrLink()">🔗 Link para o hóspede</button>
@@ -1119,14 +1132,15 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
       <div class="card" id="gLinkCard">
         <h3>📲 Link do guia para o celular</h3>
         <p class="sub" style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:10px">Um <b>link fixo da casa</b>, igual para todos, que abre no navegador do iPhone e do Android sem baixar nada. O nome e o <b>código da porta de cada hóspede</b> vão num final curto do link, gerado a cada reserva. As fotos (capa e seções) vão só pelo <b>link curto</b>; o link comprido abre sem fotos.</p>
-        <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="gLinkSenhas" checked><span>Incluir a senha do portão do condomínio no link fixo (o código da porta nunca entra)</span></label>
+        <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="gLinkSenhas" checked><span>Incluir a senha do portão do condomínio no link fixo</span></label>
+        <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="gLinkPorta" onchange="S.guia.linkPorta=this.checked?1:0; save(); guiaLinkGerar();"><span>Incluir também o <b>código da porta</b> no link geral (quem já tem o link vê o código atual: troque o código a cada hóspede)</span></label>
         <div class="mfoot" style="justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-top:0">
           <button class="btn" onclick="guiaLinkGerar()">🔗 Gerar / atualizar link do guia</button>
         </div>
         <div id="gLinkOut" style="margin-top:10px"></div>
       </div>
     </div>
-    <div class="card sec">
+    <div class="card sec" id="invCard">
       <div class="sech"><h2>Inventário da casa</h2><span class="sub">cadastre uma vez · use sempre</span></div>
       <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:12px">Serve para três coisas: o hóspede saber o que tem (itens marcados aparecem no guia e no PDF), a faxineira conferir na virada (aba Limpeza) e você controlar reposição quando algo sumir ou quebrar.</p>
       <div style="overflow-x:auto"><table><thead><tr><th>Ambiente</th><th>Item</th><th>Qtd</th><th>No guia?</th><th></th></tr></thead><tbody id="tbInv"></tbody></table></div>
@@ -1346,6 +1360,7 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
   <!-- ================= AJUSTES ================= -->
   <section id="tab-cfg" class="hide">
     <div class="card" id="protCard" style="margin-bottom:16px"></div>
+    <div class="card" id="segCard" style="margin-bottom:16px"></div>
     <div class="grid g2">
       <div class="card">
         <h3>Propriedade</h3>
@@ -1526,7 +1541,9 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
     <h2>Reservas em PDF</h2>
     <div class="fr prCtrl" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
       <div class="f"><label>Modelo</label><select id="prModelo" onchange="rPdfRes()"><option value="limpeza">Limpeza (sem valores)</option><option value="completo">Completo (com valores)</option></select></div>
-      <div class="f"><label>Período</label><select id="prPer" onchange="rPdfRes()"><option value="prox">Próximos 60 dias</option><option value="mes">Mês aberto no app</option><option value="seg">Mês seguinte</option></select></div>
+      <div class="f"><label>Período</label><select id="prPer" onchange="prPerMuda()"><option value="esc">Mês do relatório</option><option value="prox">Próximos 60 dias</option></select></div>
+      <div class="f" id="prMesBox"><label>Mês</label><input id="prMes" type="month" onchange="rPdfRes()"></div>
+      <div class="f" id="prRecBox"><label>Quem recebe do Airbnb</label><select id="prRec" onchange="if(S.titular){S.titular.recebe=+this.value;save();} rPdfRes()"></select></div>
       <div class="f"><label>Check-in a partir de</label><input id="prIn" type="time" value="15:00" onchange="prHoras()"></div>
       <div class="f"><label>Check-out até</label><input id="prOut" type="time" value="11:00" onchange="prHoras()"></div>
     </div>
@@ -1535,6 +1552,7 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
     <div class="mfoot" style="gap:8px;flex-wrap:wrap">
       <button class="btn sm ghost" onclick="prWhats()">💬 Enviar no WhatsApp</button>
       <button class="btn sm ghost" onclick="prCopiar(this)">📋 Copiar texto</button>
+      <button class="btn sm ghost" id="prRepBtn" onclick="prRepasseWhats()">💸 Mensagem de repasse</button>
       <button class="btn sm" onclick="prImprimir()">📄 Salvar PDF</button>
       <button class="btn sm ghost" onclick="closeM('ovlPdfRes');document.body.classList.remove('pres')">Fechar</button>
     </div>
@@ -4046,7 +4064,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.23 (dez/2026 · Guia: foto de capa por link aparece até no link comprido)';
+const NA_MARE_VERSAO='1.1.41 (dez/2026 · Pronto para celular: iPhone e Android)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
@@ -4169,7 +4187,8 @@ function idbGravar(json,ts){ // só grava depois de conferir, na abertura, se o 
   IDB.pend={json,ts}; if(!IDB.pronto) return;
   clearTimeout(IDB.t); IDB.t=setTimeout(()=>{ const p=IDB.pend; if(!p) return; IDB.pend=null; idbAbrir().then(db=>{ try{ db.transaction('estado','readwrite').objectStore('estado').put(p,KEY); }catch(_){} }).catch(()=>{}); },350); }
 function idbLer(){ return idbAbrir().then(db=>new Promise(ok=>{ try{ const g=db.transaction('estado').objectStore('estado').get(KEY); g.onsuccess=()=>ok(g.result||null); g.onerror=()=>ok(null); }catch(_){ ok(null); } })).catch(()=>null); }
-function save(){
+function save(){ _save0.apply(this,arguments); if(typeof glAutoSync==='function') glAutoSync(); }
+function _save0(){
   dreLimpa();
   AppState.props[AppState.activeId]=S;
   sanear(S);
@@ -4418,7 +4437,41 @@ function closeM(id){document.getElementById(id).classList.remove('on');}
 
 /* ================= RENDER ================= */
 function seguro(fn){ try{ fn(); }catch(e){ console.error('Falha ao renderizar:',fn.name,e); } } // uma falha aqui nunca apaga o resto da tela
-function render(){
+
+/* ============ Casa 08 (Juquehy): capa e regras desta versão ============ */
+const CASA08={"capa": "https://mgs-finance.github.io/namarehost/img/juquehy.jpg", "regras": "Horário de silêncio: Respeitem o horário de silêncio das 22h às 8h, evitando músicas altas e barulhos excessivos. Estamos em um condomínio residencial.\nHóspedes e visitantes: Não são permitidas festas, eventos ou visitantes sem autorização prévia.\nVoltagem das tomadas: Todas as tomadas da casa são 220V, com exceção de uma única tomada 110V localizada na área externa.\nMáquina de gelo: A máquina de gelo está disponível na área externa e funciona em 110V. Ao final da estadia, deixem o equipamento desligado.\nPiscina: Respeitem as normas do condomínio. Não utilizem copos, garrafas ou outros objetos de vidro na área da piscina.\nRoupas e toalhas: Não é permitido pendurar roupas, toalhas, biquínis ou outras peças nas janelas, fachadas ou áreas externas do condomínio.\nRede de descanso: A rede está disponível para que vocês aproveitem momentos de descanso. Pedimos que, ao saírem da casa, retirem a rede da área descoberta e guardem-na em local protegido, evitando a exposição à chuva e às intempéries.\nAr-condicionado: Mantenham portas e janelas fechadas durante a utilização e desliguem os aparelhos ao sair da casa.\nConservação da casa: Evitem sentar nos sofás e nas camas com roupas molhadas ou com areia da praia.\nCigarros: Não é permitido fumar nas áreas internas da casa.\nAnimais de estimação: Permitidos somente mediante autorização prévia. Animais de assistência são sempre bem-vindos.\nDescarte de lixo: Ao final da estadia, coloquem o lixo nas lixeiras da casa.\nCheck-out: Antes de sair, confiram seus pertences, desliguem os aparelhos elétricos e as luzes, fechem as janelas e tranquem as portas.", "partida": "Checkout até as 11h.\nAntes de sair: fechar janelas e portas, desligar o ar-condicionado, deixar as chaves conforme combinado.\nFoi um prazer receber vocês! 💙\nCaso ocorra algum imprevisto ou dano durante a estadia, pedimos que nos comuniquem.\nCuidem da nossa casa como cuidariam da de vocês.\nDesejamos uma excelente estadia!\nCom carinho, Gleice e Marcelo", "checkin": "Check-in a partir das 15h.\nPorta: abra a capa de proteção da fechadura digital, digite o código de entrada que aparece acima e toque no símbolo ✓.\n2 vagas de garagem identificadas.", "chegar": "Endereço: Rua Maria Madalena Faustino, 614, Juquehy, São Sebastião/SP\nCondomínio Pouso das Gaivotas, casa 8.\nToque no botão do mapa na tela inicial para navegar direto.", "emerg": "Anfitriões: Gleice e Marcelo — (11) 97107-9268 (WhatsApp)\nSAMU: 192 · Bombeiros: 193 · Polícia: 190\nPronto-socorro mais próximo: Hospital de Clínicas da Costa Sul, em Boiçucanga (urgência 24h)", "ativ": "Praia principal a poucos minutos a pé"};
+function casa08Aplicar(){
+  try{
+    if(AppState.casa08Dez18) return;
+    let mudou=0;
+    (AppState.order||[]).forEach(id=>{
+      const X=AppState.props[id]; if(!X||!X.guia) return;
+      const g=X.guia, nome=((X.prop&&X.prop.nome)||'')+' '+(g.wr||'')+' '+(g.titulo||'');
+      if(!/gaivotas|casa\s*0?8/i.test(nome)) return;
+      g.fotos=g.fotos||{secs:{}}; g.fotos.capa=CASA08.capa; g.fotos.capaV=1;
+      g.secs=g.secs||{};
+      const put=(k,tx)=>{ g.secs[k]=Object.assign({},g.secs[k]||{},{on:true,tx}); };
+      put('regras',CASA08.regras); g.reg=CASA08.regras;
+      put('partida',CASA08.partida);
+      put('checkin',CASA08.checkin);
+      put('chegar',CASA08.chegar);
+      put('emerg',CASA08.emerg); g.eme=CASA08.emerg;
+      put('ativ',CASA08.ativ); g.dic=CASA08.ativ;
+      mudou++;
+    });
+    AppState.casa08Dez18=Date.now(); if(mudou){ save(); setTimeout(()=>aviso('Guia da Casa 08 atualizado: foto de Juquehy na capa e regras da casa. Gere o link de novo em Guia do Hóspede.','ok'),900); }
+  }catch(e){ console.warn('casa08',e); }
+}
+
+function casa08Vagas(){ try{ (AppState.order||[]).forEach(id=>{ const X=AppState.props[id], d=X&&X.guia&&X.guia.secs&&X.guia.secs.dest; if(d&&d.tx&&d.tx.includes('[N] vaga(s)')){ d.tx=d.tx.replace('[N] vaga(s) para carro','2 vagas para carro'); save(); } }); }catch(e){} }
+function casa08SuaMesa(){ try{ if(AppState.casa08SuaMesa) return; let m=0;
+  (AppState.order||[]).forEach(id=>{ const X=AppState.props[id]; if(!X||!X.guia) return; const g=X.guia, nome=((X.prop&&X.prop.nome)||'')+' '+(g.wr||'')+' '+(g.titulo||'');
+    if(!/gaivotas|casa\s*0?8/i.test(nome)||String(g.insta2tx||'').trim()) return;
+    g.insta2=g.insta2||'@sua_mesa_';
+    g.insta2tx='Um toque especial à mesa 🤍\nAs toalhas de mesa da Casa 08 foram confeccionadas sob medida pela Sua Mesa, marca especializada em roupas de mesa que valoriza a arte de receber com afeto.\nTodas as peças estão disponíveis para encomenda, com entrega para todo o Brasil.\nInstagram: @sua_mesa_\nwww.suamesaloja.com.br\nSua Mesa | Com afeto.'; m=1; });
+  AppState.casa08SuaMesa=1; if(m) setTimeout(()=>{try{save()}catch(e){}},0); }catch(e){} }
+function casa08Porta(){ try{ AppState.casa08Porta=1; let m=0; (AppState.order||[]).forEach(id=>{ const X=AppState.props[id]; if(X&&X.guia&&/gaivotas|casa\s*0?8/i.test(((X.prop&&X.prop.nome)||'')+' '+(X.guia.wr||'')+' '+(X.guia.titulo||''))&&X.guia.linkPorta===undefined){ X.guia.linkPorta=1; m=1; } }); if(m) setTimeout(()=>{try{save()}catch(e){}},0); }catch(e){} }
+function render(){ if(!AppState.casa08Dez18) casa08Aplicar(); casa08Vagas(); if(!AppState.casa08SuaMesa) casa08SuaMesa(); if(!AppState.casa08Porta) casa08Porta();
   dreLimpa();
   aplicarModo();
   seguro(bannersRender);
@@ -4442,7 +4495,7 @@ function render(){
   if(tab==='guia'){seguro(rGuia);seguro(rInv2);seguro(rPlacas);seguro(()=>guiaLinkRender(S.guia&&S.guia.linkFixo&&S.guia.linkFixoDados?0:0));}
   if(tab==='sh'){seguro(rSh);seguro(rAval);seguro(rAnuncio);}
   if(tab==='limp'){seguro(rRepo);seguro(rInvConf);seguro(rMan);}
-  if(tab==='cfg'){seguro(rCfg);seguro(protRender);}
+  if(tab==='cfg'){seguro(segRender);seguro(rCfg);seguro(protRender);}
   if(tab==='rx')seguro(rRx);
   if(tab==='pront')seguro(rPront);
   if(tab==='dir')seguro(rDir);
@@ -5715,7 +5768,8 @@ function openMsg(id){
   document.getElementById('msgSub').textContent=r.hosp+' · '+fdt(r.checkin)+' a '+fdt(r.checkout)+(r.tel?' · '+r.tel:' · sem telefone (abre o WhatsApp para escolher o contato)');
   document.getElementById('ovlMsg').classList.add('on');
 }
-function sendMsg(tipo){
+function sendMsg(tipo){ const S0=S.guia; if(S0&&S0.curto&&S0.curto.id&&(gGhCfg().tok||gSrv())) glSync(); return _sendMsg0(tipo); }
+function _sendMsg0(tipo){
   const r=S.reservas.find(x=>x.id===msgId); if(!r)return;
   const nome=r.hosp.split(' ')[0], prop=S.prop.nome||'nossa casa', cid=S.prop.cid||'';
   const T={
@@ -5944,19 +5998,45 @@ function regerarCodigo(){
   if(p.resId){ const r=S.reservas.find(x=>x.id===p.resId); if(r) r.codAcesso=novo; }
   save(); rGuia();
 }
-function rGuia(){
+
+/* ===== Seções extras do guia (criadas pelo anfitrião) ===== */
+const GX_EMOJIS=['⭐','🏖️','🍳','🧺','🚿','🔥','🛏️','🚗','🐶','👶','🎣','🚲','🌿','📺','🧊','🧴','🏊','☕','🛒','📌'];
+function gxLista(){ const p=S.guia; if(!Array.isArray(p.extras)) p.extras=[]; return p.extras; }
+function gxAdd(){ gxLista().push({id:uid(),emoji:'⭐',titulo:'',tx:'',on:true,_novo:1}); save(); rGuiaExtras(); setTimeout(()=>{ const e=document.querySelector('#gExtras .gx:last-child input[data-f="titulo"]'); if(e) e.focus(); },50); }
+function gxDel(id){ const L=gxLista(), i=L.findIndex(x=>x.id===id); if(i<0) return; if(!confirm('Apagar a seção "'+(L[i].titulo||'sem título')+'"?')) return; L.splice(i,1); save(); rGuiaExtras(); }
+function gxMove(id,d){ const L=gxLista(), i=L.findIndex(x=>x.id===id), j=i+d; if(i<0||j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; save(); rGuiaExtras(); }
+function rGuiaExtras(){
+  const box=document.getElementById('gExtras'); if(!box) return; const L=gxLista();
+  box.innerHTML='<div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:4px 0 8px">Suas seções</div>'+
+    (L.length?'':'<p style="font-size:12px;color:var(--muted);margin-bottom:8px">Crie seções suas: lavanderia, churrasqueira, kit praia, roteiro de passeios, o que quiser.</p>')+
+    L.map((x,k)=>'<div class="gx" data-id="'+x.id+'" style="border:1px solid var(--line,#dde5e6);border-radius:12px;padding:10px;margin-bottom:8px">'+
+      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'+
+        '<select data-f="emoji" style="width:64px;font-size:18px">'+GX_EMOJIS.map(e=>'<option'+(e===x.emoji?' selected':'')+'>'+e+'</option>').join('')+'</select>'+
+        '<input data-f="titulo" placeholder="Título da seção (ex.: Lavanderia)" value="'+htmlEsc(x.titulo||'')+'" style="flex:1;min-width:150px">'+
+        '<label style="font-size:12px;display:flex;gap:4px;align-items:center"><input type="checkbox" data-f="on"'+(x.on?' checked':'')+'> mostrar</label>'+
+        '<button class="icobtn" title="Subir" onclick="gxMove(\''+x.id+'\',-1)"'+(k?'':' disabled')+'>↑</button><button class="icobtn" title="Descer" onclick="gxMove(\''+x.id+'\',1)"'+(k<L.length-1?'':' disabled')+'>↓</button>'+
+        '<button class="icobtn" title="Apagar" onclick="gxDel(\''+x.id+'\')">✕</button></div>'+
+      '<textarea data-f="tx" rows="4" placeholder="Escreva o conteúdo. Dica: linhas no formato &quot;Item: explicação&quot; viram uma lista com ícones." style="width:100%;margin-top:6px">'+htmlEsc(x.tx||'')+'</textarea></div>').join('')+
+    '<button class="btn sm" onclick="gxAdd()">➕ Adicionar seção</button>';
+  box.querySelectorAll('.gx').forEach(el=>{ const x=L.find(y=>y.id===el.dataset.id); if(!x) return;
+    el.querySelectorAll('[data-f]').forEach(inp=>{ const f=inp.dataset.f, ev=(inp.type==='checkbox'||inp.tagName==='SELECT')?'change':'input';
+      inp.addEventListener(ev,()=>{ x[f]=inp.type==='checkbox'?inp.checked:sanear(inp.value); delete x._novo; save(); if(typeof rGuiaPrev==='function') rGuiaPrev(); }); }); });
+}
+
+function rGuia(){ setTimeout(()=>{try{rGuiaExtras()}catch(e){}},0);
   setTimeout(()=>{try{guiaLinkRender()}catch(e){}},0);
   gMigra(); const p=S.guia;
-  const map={gHosp:'hosp',gTel:'tel',gTitulo:'titulo',gMsg:'msg',gInsta:'insta',gMaps:'maps',gWr:'wr',gWs:'ws',gSenha:'senha',gSenhaCond:'senhaCond',gControle:'controle',gPessoas:'pessoas',gPlaca:'placa',gEnd:'end',gTituloEn:'titulo_en',gTituloEs:'titulo_es',gMsgEn:'msg_en',gMsgEs:'msg_es'};
+  const map={gHosp:'hosp',gTel:'tel',gTitulo:'titulo',gMsg:'msg',gInsta:'insta',gInsta2:'insta2',gInsta2Tx:'insta2tx',gMaps:'maps',gWr:'wr',gWs:'ws',gSenha:'senha',gSenhaCond:'senhaCond',gControle:'controle',gPessoas:'pessoas',gPlaca:'placa',gEnd:'end',gTituloEn:'titulo_en',gTituloEs:'titulo_es',gMsgEn:'msg_en',gMsgEs:'msg_es'};
   const iE=document.getElementById('gIntl'), iB=document.getElementById('gIntlBox');
   if(iE&&!iE._b){ iE._b=1; iE.checked=!!p.intl; iB.style.display=p.intl?'block':'none';
     iE.addEventListener('change',()=>{ p.intl=iE.checked?1:0; iB.style.display=p.intl?'block':'none'; save(); }); }
   Object.keys(map).forEach(id=>{
     const e=document.getElementById(id);
     if(document.activeElement!==e) e.value=p[map[id]]||'';
-    if(!e._b){e._b=1;e.addEventListener('input',()=>{p[map[id]]=e.value;save();const t=document.getElementById('gPortTxt'); if(t)t.value=portariaTexto();});}
+    if(!e._b){e._b=1;e.addEventListener('input',()=>{p[map[id]]=e.value; if(id==='gSenha'&&p.resId){ const rr=S.reservas.find(x=>x.id===p.resId); if(rr) rr.codAcesso=e.value.trim(); } if(id==='gHosp'&&p.resId&&!e.value.trim()){} save();const t=document.getElementById('gPortTxt'); if(t)t.value=portariaTexto();});}
   });
   { const t=document.getElementById('gPortTxt'); if(t)t.value=portariaTexto(); }
+  if(p.resId&&p.senha){ const rr=S.reservas.find(x=>x.id===p.resId); if(rr&&rr.codAcesso!==p.senha){ rr.codAcesso=p.senha; save(); } }
   const hoje=iso(new Date());
   const sel=document.getElementById('gResSel');
   const proximas=S.reservas.filter(r=>r.st!=='cancelada'&&r.checkout>=hoje).sort((a,b)=>a.checkin.localeCompare(b.checkin)).slice(0,8);
@@ -6093,6 +6173,8 @@ function iconeItem(t){ const n=norm(t);
 function linhasTx(tx){ return (tx||'').split(/\n+/).map(l=>l.replace(/^\s*([•\-\*·]|\d+[\.\)])\s*/,'').trim()).filter(Boolean); }
 function linkify(h){ // telefones viram toque-para-ligar e endereços web viram links
   return h.replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')
+          .replace(/(^|[\s(])(www\.[A-Za-z0-9.\-]+\.[a-z]{2,}[^\s<]*)/g,'$1<a href="https://$2" target="_blank" rel="noopener">$2</a>')
+          .replace(/(^|[\s(])@([A-Za-z0-9._]{2,30})/g,'$1<a href="https://instagram.com/$2" target="_blank" rel="noopener">@$2</a>')
           .replace(/(\(?\b\d{2}\)?\s?)?\b\d{4,5}-?\d{4}\b|\b19[0-9]\b/g,m=>'<a class="tel" href="tel:'+m.replace(/\D/g,'')+'">'+m+'</a>'); }
 function fotoUrlOk(f){ return typeof f==='string'&&f.length<=600&&/^https:\/\/[A-Za-z0-9.\-]+\/[A-Za-z0-9._~\/%\-+=&?:,]+$/.test(f); } // foto hospedada (ex.: foto do anúncio): cabe no link
 function fotoOk(f){ return typeof f==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(f); }
@@ -6215,9 +6297,24 @@ function gGerar(){
         tiles+=tile(s.id+'-'+lang,ic,lb); sheets+=sheet(s.id,ic,lb,corpo);
       }
     });
+    (Array.isArray(p.extras)?p.extras:[]).forEach(x=>{ // seções criadas pelo anfitrião
+      if(!x||!x.on||!String(x.titulo||'').trim()) return;
+      const xid='x'+String(x.id||'').replace(/[^a-z0-9]/gi,'').slice(0,12), em=String(x.emoji||'⭐').slice(0,4);
+      const ic='<span style="font-size:24px;line-height:1;font-style:normal">'+esc(em)+'</span>';
+      const tit=esc(lang==='pt'?x.titulo:(x['titulo_'+lang]||x.titulo)), txt=lang==='pt'?(x.tx||''):(x['tx_'+lang]||x.tx||''), ls=linhasTx(txt);
+      let corpo;
+      if(ls.length>=2&&ls.filter(l=>/^[^:—–]{2,40}\s*[:—–]\s+\S/.test(l)).length>=Math.ceil(ls.length/2)){
+        corpo=ls.map(l=>{ const mm=l.match(/^([^:—–]{2,40})\s*[:—–]\s+(.*)$/); return mm?'<div class="il"><div class="ic">'+GI(iconeItem(mm[1]))+'</div><div><b>'+esc(mm[1])+'</b><p>'+linkify(esc(mm[2]))+'</p></div></div>':'<div class="il"><div><p>'+linkify(esc(l))+'</p></div></div>'; }).join('');
+      } else corpo='<p>'+blk(txt)+'</p>';
+      tiles+=tile(xid+'-'+lang,ic,tit); sheets+=sheet(xid,ic,tit,corpo);
+    });
     { const mu=guiaUrlMapa(p.maps,p.end); if(mu) tiles+=link(mu,GICN.mapa,C.mapa,mu); }
     if(tel) tiles+=link('https://wa.me/55'+tel,GICN.whats,C.falar+(S.prop.resp?' '+esc(S.prop.resp):''),'+55 '+tel);
-    if(insta) tiles+=link('https://instagram.com/'+insta,GICN.insta,'@'+esc(insta),'@'+insta);
+    { const i2=guiaInsta(p.insta2); if(i2&&i2!==insta) tiles+=link('https://instagram.com/'+i2,GICN.insta,'@'+esc(i2),'@'+i2);
+      const ptx=String(p.insta2tx||'').trim();
+      if(ptx){ const L=ptx.split(/\n/), t1=L.shift().trim()||'Parceiro', ic='<span style="font-size:24px;line-height:1;font-style:normal">🤍</span>', tt=esc(t1.replace(/\s*🤍\s*$/,''));
+        tiles+=tile('parc-'+lang,ic,tt); sheets+=sheet('parc',ic,tt,'<p style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin-bottom:8px">'+({pt:'Patrocínio',en:'Sponsor',es:'Patrocinio'}[lang]||'Patrocínio')+'</p><p>'+blk(L.join('\n').trim())+'</p>'); } }
+    if(insta) tiles+=link('https://instagram.com/'+insta,GICN.insta,'@'+esc(insta),'@'+insta); // Instagram da casa por último
     const titPadrao=/^sua estadia come[cç]a aqui$/i.test((p.titulo||'').trim());
     const msgPadrao=/^que alegria receber voc/i.test((p.msg||'').trim());
     const DEFT={en:'Your stay begins here',es:'Tu estadía comienza aquí'};
@@ -6332,6 +6429,7 @@ function gGerar(){
     else { const st=p.secs[s.id]; corpo=linkify(esc(st.tx))+(s.id==='checkin'&&p.senha?'<br><br>Código de entrada: <b>'+esc(p.senha)+'</b>':'')+(s.tipo==='portao'?'1. Portão do condomínio: <b>'+esc(p.senhaCond||'—')+'</b><br>2. Porta da casa: <b>'+esc(p.senha||'—')+'</b><br>3. Controle do portão: '+esc(p.controle||'na casa'):'')+(s.id==='casa'&&inventarioTexto()?'<br><br>'+esc(inventarioTexto()):'')+(((p.locais||{})[s.id]||[]).filter(x=>x&&x.nome).map(x=>'<br><br><b>'+esc(x.nome)+'</b>'+(x.end?' — '+esc(x.end):'')).join('')); }
     return '<details style="margin-bottom:10px;border:1px solid #ddd;border-radius:10px;padding:10px 14px"><summary style="cursor:pointer;font-weight:600">'+SEC_LBL.pt[s.id]+'</summary><div style="margin-top:8px;font-size:14px;line-height:1.7">'+corpo+'</div></details>';
   }).join('')+
+  (Array.isArray(p.extras)?p.extras:[]).filter(x=>x&&x.on&&String(x.titulo||'').trim()).map(x=>'<details style="margin-bottom:10px;border:1px solid #ddd;border-radius:10px;padding:10px 14px"><summary style="cursor:pointer;font-weight:600">'+esc((x.emoji||'')+' '+x.titulo)+'</summary><div style="margin-top:8px;font-size:14px;line-height:1.7">'+linkify(esc(x.tx||'')).replace(/\n/g,'<br>')+'</div></details>').join('')+
   '<p style="text-align:center;font-size:11px;color:#999;margin-top:20px">'+esc(prop)+' · feito na Maré</p>'+
   '</div></noscript>'+
   '<scr'+'ipt>function op(i){var e=document.getElementById(i.split("-").slice(0,-1).join("-")+"-"+(document.body.getAttribute("data-lang")||"pt"));if(!e)return;e.classList.add("on");try{if(!(history.state&&history.state.sh))history.pushState({sh:1},"")}catch(x){}}'+
@@ -6447,6 +6545,7 @@ async function guiaLinkMontar(){ // LINK FIXO da casa: igual para todos os hósp
   gMigra(); const g=JSON.parse(JSON.stringify(S.guia||{}));
   ['fotos','resId','hosp','senha','pessoas','placa','linkFixo','linkFixoEm','linkFixoDados','linkArqDados','linkNFotos','curto','curtoDados','curtoEm'].forEach(k=>delete g[k]);
   const cb=document.getElementById('gLinkSenhas'); if(cb&&!cb.checked) g.senhaCond='';
+  delete g.linkPorta; if(S.guia&&S.guia.linkPorta&&String(S.guia.senha||'').trim()) g.senha=String(S.guia.senha).trim(); // código da porta no link geral (opção do anfitrião)
   Object.keys(g.secs||{}).forEach(k=>{ if(!g.secs[k].on) delete g.secs[k]; });
   const capaUrl=S.guia&&S.guia.fotos&&S.guia.fotos.capa; if(fotoUrlOk(capaUrl)) g.fotos={capa:capaUrl,capaV:S.guia.fotos.capaV?1:0,secs:{}}; // foto por link vai até no link comprido
   const inv=((typeof invItens==='function')?invItens():[]).map(i=>({cat:i.cat,nome:i.nome,qtd:i.qtd,guia:1}));
@@ -6459,7 +6558,7 @@ async function guiaLinkMontar(){ // LINK FIXO da casa: igual para todos os hósp
   const dig=gDig;
   // Arquivo do link curto: igual ao link, mais as fotos (capa e fotos das seções). O link comprido não comporta fotos.
   const fo=(S.guia&&S.guia.fotos)||{}, secsF={}; Object.keys(fo.secs||{}).forEach(k=>{ if(g.secs&&g.secs[k]&&fotoOk(fo.secs[k])) secsF[k]=fo.secs[k]; });
-  const dA=JSON.parse(json); dA.g.fotos={capa:fotoOk(fo.capa)?fo.capa:'',capaV:fo.capaV||0,secs:secsF};
+  const dA=JSON.parse(json); dA.g.fotos={capa:(fotoOk(fo.capa)||fotoUrlOk(fo.capa))?fo.capa:'',capaV:fo.capaV||0,secs:secsF};
   const jsonA=JSON.stringify(dA);
   const stA=new Blob([jsonA]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   const u8A=new Uint8Array(await new Response(stA).arrayBuffer());
@@ -6506,6 +6605,37 @@ function gCurtoColar(){
 }
 function gDig(t){ let h=2166136261; for(let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return 'h'+h.toString(36)+'-'+t.length; } // impressão digital (só números e letras)
 let _gVerif='';
+
+async function gCurtoImportar(btn){ // traz para o app o guia que está publicado no link curto (ex.: editado em outro aparelho)
+  let c=S.guia&&S.guia.curto;
+  if(!c||!c.k){ const u=prompt('Cole o link curto do guia (…/g/#ID.CHAVE):'); const m=String(u||'').match(/#([A-Za-z0-9]+)\.([A-Za-z0-9_-]+)/); if(!m) return; c={id:m[1],k:m[2]}; }
+  const o=btn&&btn.textContent; if(btn) btn.textContent='⏳ Lendo…';
+  try{
+    const r=await fetch(gCurtoArqUrl(c)+(c.srv?'':'?t='+Date.now()),{cache:'no-store'}); if(!r.ok) throw new Error('nao achei o arquivo publicado ('+r.status+')');
+    const f=await r.json(), b=x=>Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')+'=='.slice(0,(4-x.length%4)%4)),ch=>ch.charCodeAt(0));
+    const key=await crypto.subtle.importKey('raw',b(c.k),'AES-GCM',false,['decrypt']);
+    const pl=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(f.iv)},key,b(f.d));
+    const _tx=await new Response(new Blob([pl]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(), _dg=gDig(_tx);
+    const d=sanear(JSON.parse(_tx));
+    if(!d||!d.g) throw new Error('arquivo sem guia');
+    const nSec=Object.keys(d.g.secs||{}).length, nIt=(d.i||[]).length;
+    if(!confirm('Trazer o guia publicado para o app?\n\n'+nSec+' seções ligadas, '+nIt+' itens de "A casa", lugares, textos e patrocínio.\nO que está no app hoje é substituído. Nome do hóspede e código da porta de cada reserva continuam como estão.')){ if(btn) btn.textContent=o; return; }
+    const G=S.guia, P=d.g, keep=['resId','hosp','senha','pessoas','placa','linkFixo','linkFixoEm','linkFixoDados','linkArqDados','linkNFotos','curto','curtoDados','curtoEm','curtoBaixadoEm','linkPorta','fotos','secs'];
+    Object.keys(P).forEach(k=>{ if(!keep.includes(k)) G[k]=P[k]; });
+    G.secs=G.secs||{}; Object.keys(G.secs).forEach(k=>{ if(!P.secs||!P.secs[k]) G.secs[k].on=0; });
+    Object.keys(P.secs||{}).forEach(k=>{ G.secs[k]=Object.assign({},G.secs[k]||{},P.secs[k],{on:1}); });
+    if(P.fotos){ G.fotos=G.fotos||{}; if(fotoUrlOk(P.fotos.capa)||fotoOk(P.fotos.capa)){ G.fotos.capa=P.fotos.capa; G.fotos.capaV=P.fotos.capaV; }
+      if(P.fotos.secs){ G.fotos.secs=G.fotos.secs||{}; Object.keys(P.fotos.secs).forEach(k=>{ const v=P.fotos.secs[k]; if(fotoOk(v)||fotoUrlOk(v)) G.fotos.secs[k]=v; }); } }
+    if(Array.isArray(d.i)&&Array.isArray(S.inv2)){ const nm=x=>String(x||'').trim().toLowerCase(), pub={}; d.i.forEach(i=>pub[nm(i.nome)]=i);
+      S.inv2.forEach(i=>{ const q=pub[nm(i.nome)]; if(q){ i.guia=1; if(q.cat) i.cat=q.cat; if(q.qtd) i.qtd=q.qtd; delete pub[nm(i.nome)]; } else if(i.guia) i.guia=0; });
+      Object.values(pub).forEach(q=>S.inv2.push({id:uid(),cat:q.cat||'Casa',nome:q.nome,qtd:q.qtd||1,guia:1})); }
+    if(!G.curto&&c) G.curto={id:c.id,k:c.k};
+    G.curtoPub=_dg; G.curtoDados=_dg; _ghStatus='';
+    save(); rGuia(); try{ rInv2(); }catch(e){} setTimeout(()=>{try{guiaLinkGerar()}catch(e){}},50);
+    aviso('Guia trazido do link publicado.','ok');
+  }catch(e){ aviso('Não consegui ler o guia publicado: '+e.message,'err'); if(btn) btn.textContent=o; }
+}
+
 async function gCurtoVerificar(forcar){ // confere no GitHub Pages se o arquivo do link curto existe e abre com a chave
   const p=S.guia, c=p&&p.curto; if(!c||!c.id) return false;
   if(!forcar&&_gVerif===c.id+(p.linkArqDados||'')) return !!p.curtoDados;
@@ -6537,17 +6667,25 @@ async function gCurtoCifrar(r){
 function gGhBloco(temCurto){ return (gGhCfg().tok?'<p style="font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:8px">🔄 Publicação automática ligada ('+glEsc(gGhCfg().repo||'mgs-finance/namarehost')+'): sempre que você gerar o link depois de mudar o guia, o app envia o arquivo sozinho. <a href="#" onclick="gGhRemover();return false">Desligar</a></p>':
     '<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12.5px;font-weight:600">🔄 Publicar sozinho no GitHub (sem baixar arquivo)</summary><div style="font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px">Cole uma chave de acesso do GitHub com permissão só de <b>Contents: Read and write</b> no repositório. Ela fica guardada só neste aparelho e não vai no backup.<br>No GitHub: foto › Settings › Developer settings › Personal access tokens › Fine-grained tokens › Generate new token › Only select repositories: namarehost › Permissions › Contents: Read and write › Generate.</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><input id="gGhTok" type="password" autocomplete="off" placeholder="github_pat_…" style="flex:1;min-width:200px"><input id="gGhRepo" value="mgs-finance/namarehost" style="width:210px"><button class="btn sm" onclick="gGhSalvar()">Salvar e publicar</button></div></details>'+
     (temCurto?'<p style="font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:8px">Sem a publicação automática: baixe o arquivo e arraste para a pasta <b>g</b> do repositório namarehost no GitHub (Add file › Upload files › Commit). O arquivo vai criptografado: no GitHub ninguém consegue ler; só abre com a chave que está no link.</p>':'')); }
-let _ghStatus='';
+let _ghStatus='', _ghForcar=false;
+function glPublicarMesmoAssim(b){ if(!confirm('Substituir o guia publicado pelo que está neste aparelho?\nO que foi mudado em outro lugar se perde.')) return; _ghForcar=true; glAtualizarAgora(b); }
 async function gCurtoPublicar(r){ // envia g/<id>.json ao GitHub (Pages publica em ~1 minuto)
   const cfg=gGhCfg(), c=S.guia.curto; if(!cfg.tok||!c) return false;
   const url='https://api.github.com/repos/'+(cfg.repo||'mgs-finance/namarehost')+'/contents/g/'+c.id+'.json';
   const h={'Authorization':'Bearer '+cfg.tok,'Accept':'application/vnd.github+json'};
   try{
-    let sha; const g=await fetch(url+'?ref=main',{headers:h,cache:'no-store'}); if(g.ok) sha=(await g.json()).sha; else if(g.status===401||g.status===403){ _ghStatus='A chave do GitHub não foi aceita (vencida ou sem permissão). Crie outra e cole de novo.'; return false; }
+    let sha, remDg=''; const g=await fetch(url+'?ref=main',{headers:h,cache:'no-store'}); if(g.ok){ const gj=await g.json(); sha=gj.sha;
+      try{ const f=JSON.parse(decodeURIComponent(escape(atob(String(gj.content||'').replace(/\s/g,''))))), b=x=>Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')+'=='.slice(0,(4-x.length%4)%4)),ch=>ch.charCodeAt(0));
+        const key=await crypto.subtle.importKey('raw',b(c.k),'AES-GCM',false,['decrypt']); const pl=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(f.iv)},key,b(f.d));
+        remDg=gDig(await new Response(new Blob([pl]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()); }catch(e){} }
+    // o guia publicado mudou fora deste aparelho (outro celular, outra cópia do app ou edição direta): não sobrescrever sem perguntar
+    if(remDg&&remDg!==r.dadosArq&&remDg!==S.guia.curtoPub&&!_ghForcar){ _ghStatus='conflito'; return false; }
+    _ghForcar=false;
+    if(!g.ok&&(g.status===401||g.status===403)){ _ghStatus='A chave do GitHub não foi aceita (vencida ou sem permissão). Crie outra e cole de novo.'; return false; }
     const txt=await gCurtoCifrar(r);
     const p=await fetch(url,{method:'PUT',headers:h,body:JSON.stringify({message:'Guia do hóspede atualizado pelo Na Maré',content:btoa(txt),branch:'main',sha})});
     if(!p.ok){ _ghStatus='O GitHub recusou o envio (erro '+p.status+'). Tente de novo ou use o botão de baixar o arquivo.'; return false; }
-    S.guia.curtoDados=r.dadosArq; S.guia.curtoEm=iso(new Date()); save(); _ghStatus='ok'; return true;
+    S.guia.curtoDados=r.dadosArq; S.guia.curtoPub=r.dadosArq; S.guia.curtoEm=iso(new Date()); save(); _ghStatus='ok'; return true;
   }catch(e){ _ghStatus='Sem conexão com o GitHub agora. O app tenta de novo quando você gerar o link.'; return false; }
 }
 async function gCurtoArquivo(){
@@ -6564,6 +6702,15 @@ function guiaLinkHosp(base,nome,cod){ // acrescenta só o nome e o código deste
   let u=base||''; if(!u) return '';
   const n=String(nome||'').trim().split(/\s+/)[0]; if(n) u+='&n='+encodeURIComponent(n);
   if(cod) u+='&c='+encodeURIComponent(String(cod).trim()); return u; }
+function glAbrir(b){ // abre o link do guia; se a janela for bloqueada (app dentro do Claude), copia o link
+  const u=b.dataset.u; let w=null; try{ w=window.open(u,'_blank','noopener'); }catch(e){}
+  if(w) return;
+  const ok=()=>aviso('Link copiado. Cole na barra do navegador (ou no WhatsApp) para testar.','ok');
+  try{ navigator.clipboard.writeText(u).then(ok,()=>prompt('Copie o link e abra no navegador:',u)); }catch(e){ prompt('Copie o link e abra no navegador:',u); } }
+function glEscolherHosp(id){ // escolhe o hóspede direto no quadro do link: nome + código da porta da reserva
+  const sel=document.getElementById('gResSel'); if(!sel) return; sel.value=id;
+  if(!id){ S.guia.resId=''; S.guia.hosp=''; save(); rGuia(); setTimeout(()=>{try{guiaLinkRender()}catch(e){}},0); return; }
+  sel.dispatchEvent(new Event('change')); }
 function glEsc(t){ return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
 async function guiaLinkGerar(){
   const out=document.getElementById('gLinkOut'); if(!out) return;
@@ -6580,7 +6727,36 @@ async function guiaLinkGerar(){
   if(p.curto&&p.curto.id&&gGhCfg().tok&&p.curtoDados!==r.dadosArq){ _ghStatus='enviando'; guiaLinkRender(mudou); await gCurtoPublicar(r); }
   guiaLinkRender(mudou);
 }
+
+/* ===== Guia sempre em dia: publica no GitHub antes de mandar e logo depois de cada mudança ===== */
+async function glSync(){ // devolve true se o arquivo publicado está igual ao guia
+  const p=S.guia||{}; if(!(p.curto&&p.curto.id)) return true;
+  let r; try{ r=await guiaLinkMontar(); }catch(e){ return false; }
+  if(p.curtoDados===r.dadosArq) return true;
+  if(gSrv()){ await gSrvPublicar(r); return S.guia.curtoDados===r.dadosArq; }
+  if(!gGhCfg().tok) return false;
+  _ghStatus='enviando'; guiaLinkRender(); const ok=await gCurtoPublicar(r); guiaLinkRender(); return ok;
+}
+async function glAtualizarAgora(b){
+  if(!gGhCfg().tok&&!gSrv()){ const d=document.querySelector('#gLinkOut details'); if(d){ d.open=true; d.scrollIntoView({behavior:'smooth',block:'center'}); } aviso('Para atualizar com um toque, conecte o GitHub uma vez: cole a chave no quadro "Publicar sozinho no GitHub".'); return; }
+  const o=b.textContent; b.disabled=true; b.textContent='⏳ Enviando…';
+  const ok=await glSync(); b.disabled=false; b.textContent=o;
+  aviso(ok?'Guia publicado. Em cerca de 1 minuto o link mostra a versão nova.':(_ghStatus==='conflito'?'O guia publicado foi alterado em outro lugar. Veja o aviso no quadro do link.':_ghStatus&&_ghStatus!=='ok'?_ghStatus:'Não consegui publicar agora. Tente de novo.'),ok?'ok':'erro');
+}
+async function glWhats(b){
+  const w=window.open('about:blank','_blank'); const o=b.textContent; b.disabled=true; b.textContent='⏳ Atualizando o guia…';
+  const ok=await glSync(); b.disabled=false; b.textContent=o;
+  if(!ok) aviso(gGhCfg().tok?'Não consegui publicar a versão nova; o link vai abrir a versão anterior.':'O guia mudou e ainda não foi publicado: o hóspede verá a versão anterior. Conecte o GitHub para publicar com um toque.','erro');
+  const u='https://wa.me/?text='+encodeURIComponent(_glMsg); if(w) w.location.href=u; else window.open(u,'_blank');
+}
+let _glAutoT=null;
+function glAutoSync(){ // depois de qualquer mudança no guia, publica sozinho em segundo plano
+  try{ if(!(S&&S.guia&&S.guia.curto&&S.guia.curto.id)) return; if(!gGhCfg().tok&&!gSrv()) return;
+    clearTimeout(_glAutoT); _glAutoT=setTimeout(()=>{ glSync(); },6000); }catch(e){}
+}
+
 function guiaLinkRender(mudou){
+  { const cp=document.getElementById('gLinkPorta'); if(cp) cp.checked=!!(S.guia&&S.guia.linkPorta); }
   const out=document.getElementById('gLinkOut'); if(!out) return; const p=S.guia||{};
   if(!p.linkFixo){ out.innerHTML=''; return; }
   const fixo=gLinkBase(), curto=gCurtoUrl(), nome=(p.hosp||'').trim(), n1=nome.split(/\s+/)[0], hosp=guiaLinkHosp(fixo,nome,p.senha);
@@ -6590,31 +6766,40 @@ function guiaLinkRender(mudou){
   const secs=GSECOES.filter(sc=>GLINK_ITENS.includes(sc.id)&&p.secs&&p.secs[sc.id]&&p.secs[sc.id].on);
   _glUrl=fixo; _glMsg=msg; _glHosp=hosp; _glLong=p.linkFixo||'';
   const em=p.linkFixoEm?new Date(p.linkFixoEm+'T12:00').toLocaleDateString('pt-BR'):'';
-  out.innerHTML=(mudou&&!curto?'<div class="note" style="margin-bottom:8px">⚠️ <b>O guia mudou</b>, então o link fixo mudou também. Troque o link antigo nas mensagens programadas do Airbnb e nas placas.</div>':'')+
+  const _hj=iso(new Date()), _px=S.reservas.filter(r=>r.st!=='cancelada'&&r.checkout>=_hj).sort((a,b)=>a.checkin.localeCompare(b.checkin)).slice(0,8);
+  const selH='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><b style="font-size:13px">👤 Hóspede:</b><select style="flex:1;min-width:200px" onchange="glEscolherHosp(this.value)"><option value="">— nenhum (link geral) —</option>'+_px.map(r=>'<option value="'+r.id+'"'+(p.resId===r.id?' selected':'')+'>'+glEsc(r.hosp)+' · '+fdt(r.checkin)+'–'+fdt(r.checkout)+(r.codAcesso?' · código '+glEsc(r.codAcesso):'')+'</option>').join('')+'</select></div>';
+  const boxH=nome?'<div style="border:2px solid #F5B02E;border-radius:14px;padding:12px;margin-bottom:12px;background:rgba(245,176,46,.08)"><b style="font-size:14px">🔗 Link para '+glEsc(n1)+'</b> <span style="font-size:11.5px;color:var(--muted)">· abre com “Bem-vindos, '+glEsc(n1)+'”'+(p.senha?' e o código '+glEsc(p.senha):'')+'</span><p style="font-size:12px;margin:6px 0 8px;word-break:break-all">'+glEsc(hosp)+'</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm" onclick="glWhats(this)">💬 Enviar no WhatsApp</button><button class="btn sm ghost" onclick="glCopiar(_glHosp,this)">📋 Copiar link para '+glEsc(n1)+'</button><button class="btn sm ghost" data-u="'+glEsc(hosp)+'" onclick="glAbrir(this)">👀 Testar como '+glEsc(n1)+'</button></div></div>'
+    :'<p style="font-size:12px;color:var(--muted);margin:-4px 0 12px">Escolha o hóspede acima para gerar o link com o nome dele e o código da porta.</p>';
+  out.innerHTML=selH+boxH+(mudou&&!curto?'<div class="note" style="margin-bottom:8px">⚠️ <b>O guia mudou</b>, então o link fixo mudou também. Troque o link antigo nas mensagens programadas do Airbnb e nas placas.</div>':'')+
    '<div style="border:1px solid var(--line,#dde5e6);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--bg2,transparent)">'+
-   '<b style="font-size:13px">✂️ Link curto</b> <span style="font-size:11.5px;color:var(--muted)">· recomendado · nunca muda'+(p.linkNFotos?' · leva as '+p.linkNFotos+' foto'+(p.linkNFotos>1?'s':''):'')+'</span>'+
+   (curto&&!srvM?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><button class="btn" onclick="glAtualizarAgora(this)">🔄 Atualizar guia publicado agora</button><span style="font-size:11.5px;color:var(--muted)">'+(gGhCfg().tok?(arqVelho?'⚠️ Há mudanças no guia que o hóspede ainda não vê.':'✅ O link mostra a versão atual.'):'Conecte o GitHub abaixo para o botão funcionar.')+'</span></div>':'')+
+   '<b style="font-size:13px">✂️ Link geral da casa</b> <span style="font-size:11.5px;color:var(--muted)">· recomendado · nunca muda'+(p.linkNFotos?' · leva as '+p.linkNFotos+' foto'+(p.linkNFotos>1?'s':''):'')+'</span>'+
    (curto?'<p style="font-size:12.5px;margin:6px 0 8px;word-break:break-all"><b>'+glEsc(curto)+'</b></p>'+
-     (_ghStatus==='enviando'?'<div class="note blue" style="margin-bottom:8px">⏳ Enviando o guia ao GitHub…</div>':
+     (_ghStatus==='conflito'?'<div class="note" style="margin-bottom:8px;border-color:#E6C77A;background:#FFF7E0">⚠️ <b>O guia publicado foi alterado em outro lugar</b> (outro aparelho ou outra cópia do app). Para não apagar essas mudanças, o app parou de publicar sozinho.<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" onclick="gCurtoImportar(this)">⬇️ Trazer do link publicado (recomendado)</button><button class="btn sm ghost" onclick="glPublicarMesmoAssim(this)">Publicar o deste aparelho mesmo assim</button></div></div>':
+     _ghStatus==='enviando'?'<div class="note blue" style="margin-bottom:8px">⏳ Enviando o guia ao GitHub…</div>':
       (_ghStatus&&_ghStatus!=='ok'&&arqVelho?'<div class="note" style="margin-bottom:8px">⚠️ '+glEsc(_ghStatus)+'</div>':''))+
      (!arqVelho&&_ghStatus==='ok'?'<p style="font-size:12px;color:var(--muted);margin:0 0 8px">✅ Guia publicado. O link já mostra a versão nova'+(srvM?'.':' em cerca de 1 minuto.')+'</p>':
      arqVelho&&(gGhCfg().tok||srvM)?'':
      arqVelho?'<div class="note" style="margin-bottom:8px">⚠️ '+(p.curtoDados?'O guia mudou desde o último arquivo publicado. O link funciona, mas mostra a versão antiga até você publicar de novo.':'Este guia <b>ainda não está publicado</b>: o link curto não abre. Configure a publicação automática abaixo (recomendado) ou baixe o arquivo e suba na pasta <b>g</b> do GitHub.')+' <button class="btn sm ghost" style="margin-top:6px" onclick="gCurtoVerificar(true).then(()=>guiaLinkRender())">🔄 Já publiquei — conferir</button></div>':'<p style="font-size:12px;color:var(--muted);margin:0 0 8px">✅ Arquivo do guia em dia'+(p.curtoEm?' (enviado em '+new Date(p.curtoEm+'T12:00').toLocaleDateString('pt-BR')+')':'')+'.</p>')+
-     (p.curtoDados?'<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm" onclick="glCopiar(gCurtoUrl(),this)">📋 Copiar link curto</button>':'<p style="font-size:12px;color:#8a5a00;margin:0 0 8px">Este link só funciona depois que o guia for publicado no GitHub. Até lá, não mande para hóspedes.</p><div style="display:flex;flex-wrap:wrap;gap:8px">')+''+(srvM?'':'<button class="btn sm ghost" onclick="gCurtoArquivo()">⬇️ Baixar arquivo do guia ('+glEsc(p.curto.id)+'.json)</button>')+'<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+glEsc(curto)+'">👀 Testar</a></div>'+
+     (p.curtoDados?'<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm'+(nome?' ghost':'')+'" onclick="glCopiar(gCurtoUrl(),this)">📋 Copiar link geral (sem nome)</button><button class="btn sm ghost" onclick="gCurtoImportar(this)">⬇️ Trazer do link publicado</button>':'<p style="font-size:12px;color:#8a5a00;margin:0 0 8px">Este link só funciona depois que o guia for publicado no GitHub. Até lá, não mande para hóspedes.</p><div style="display:flex;flex-wrap:wrap;gap:8px">')+''+(srvM?'':'<button class="btn sm ghost" onclick="gCurtoArquivo()">⬇️ Baixar arquivo do guia ('+glEsc(p.curto.id)+'.json)</button>')+'<button class="btn sm ghost" data-u="'+glEsc(curto)+'" onclick="glAbrir(this)">👀 Testar link geral'+(p.linkPorta&&p.senha?' (código '+glEsc(p.senha)+')':' (sem código)')+'</button>'+(hosp&&hosp!==fixo?'<button class="btn sm ghost" data-u="'+glEsc(hosp)+'" onclick="glAbrir(this)">👀 Testar como '+glEsc(n1||'hóspede')+(p.senha?' (código '+glEsc(p.senha)+')':'')+'</button>':'')+'</div>'+
+     '<p style="font-size:11.5px;color:var(--muted);line-height:1.5;margin:8px 0 0">Este link curto é o <b>fixo</b>: '+(p.linkPorta&&p.senha?'já mostra o código da porta atual ('+glEsc(p.senha)+').':'não mostra código da porta.')+' Para o hóspede, mande o link do quadro <b>2. Link deste hóspede</b>, que termina com o nome e o código.</p>'+
      (srvM?(arqVelho&&_srvStatus!=='enviando'?'<button class="btn sm" style="margin-top:8px" onclick="guiaLinkGerar()">🔄 Publicar de novo</button>':''):gGhBloco(true))
    :'<p style="font-size:12px;color:var(--muted);line-height:1.55;margin:6px 0 8px">Troca o link comprido por um de cerca de 75 caracteres, que não muda nem quando você edita o guia.</p><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="btn sm" onclick="gCurtoCriar()">✂️ Criar link curto</button><input id="gCurtoIn" placeholder="ou cole aqui o link curto que você já tem" style="flex:1;min-width:200px"><button class="btn sm ghost" onclick="gCurtoColar()">Usar</button></div>'+gGhBloco(false))+
    '</div>'+
    (p.curtoDados?'<details style="margin-bottom:10px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Link comprido (reserva, sem fotos) e links de um item só</summary>':'')+
    '<div style="border:1px solid var(--line,#dde5e6);border-radius:12px;padding:12px;margin-bottom:10px">'+
    '<b style="font-size:13px">1. Link fixo da casa'+(curto?' (o curto, acima)':' (versão comprida, sem fotos)')+'</b> <span style="font-size:11.5px;color:var(--muted)">· o mesmo para todos os hóspedes'+(em?' · desde '+em:'')+'</span>'+
-   '<p style="font-size:12px;color:var(--muted);line-height:1.55;margin:6px 0 8px">Não tem nome nem código da porta. Cole uma vez nas mensagens programadas do Airbnb e no seu modelo de boas-vindas. Só muda se você editar o guia.</p>'+
+   '<p style="font-size:12px;color:var(--muted);line-height:1.55;margin:6px 0 8px">'+(p.linkPorta&&p.senha?'Já leva o código da porta atual; não leva o nome.':'Não tem nome nem código da porta.')+' Cole uma vez nas mensagens programadas do Airbnb e no seu modelo de boas-vindas. Só muda se você editar o guia.</p>'+
    '<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm" onclick="glCopiar(_glLong,this)">📋 Copiar link comprido</button><a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+glEsc(p.linkFixo)+'">👀 Testar</a></div>'+
-   (secs.length?'<label style="font-size:11px;font-weight:600;color:var(--muted);display:block;margin:10px 0 6px">LINK FIXO DE UM ITEM SÓ</label><div style="display:flex;flex-wrap:wrap;gap:6px">'+secs.map(sc=>'<button class="btn sm ghost" onclick="glCopiar(_glUrl+\'&s='+sc.id+'\',this)">📋 '+glEsc(sc.lb)+'</button>').join('')+'</div>':'')+
+   (secs.length?'<label style="font-size:11px;font-weight:600;color:var(--muted);display:block;margin:10px 0 6px">LINK FIXO DE UM ITEM SÓ'+(p.linkPorta&&p.senha?' (COM O CÓDIGO ATUAL)':' (SEM CÓDIGO DA PORTA)')+'</label><div style="display:flex;flex-wrap:wrap;gap:6px">'+secs.map(sc=>'<button class="btn sm ghost" onclick="glCopiar(_glUrl+\'&s='+sc.id+'\',this)">📋 '+glEsc(sc.lb)+'</button>').join('')+'</div>':'')+
    '</div>'+(p.curtoDados?'</details>':'')+
    '<div style="border:1px solid var(--line,#dde5e6);border-radius:12px;padding:12px">'+
    '<b style="font-size:13px">2. Link deste hóspede</b> <span style="font-size:11.5px;color:var(--muted)">· muda a cada reserva</span>'+
    '<p style="font-size:12px;color:var(--muted);line-height:1.55;margin:6px 0 8px">'+(nome||p.senha?'É o link fixo com <b>'+(n1?glEsc(n1):'')+(n1&&p.senha?'</b> e o código <b>':'')+(p.senha?glEsc(p.senha):'')+'</b> no fim. O resto do guia é igual.':'Escolha o hóspede no topo da aba para colocar o nome e o código da porta dele.')+' Ao mandar a mensagem de check-in pela reserva, o app já inclui este link.</p>'+
-   '<div style="display:flex;flex-wrap:wrap;gap:8px"><a class="btn sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(msg)+'">💬 Enviar no WhatsApp</a><button class="btn sm ghost" onclick="glCopiar(_glHosp,this)">📋 Copiar link do hóspede</button><button class="btn sm ghost" onclick="glCopiar(_glMsg,this)">📝 Copiar mensagem</button></div></div>'+
-   '<p style="font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:10px">O código da porta nunca fica no link fixo. Quem recebe o link do hóspede vê o código dele, que você troca na próxima reserva. A senha do Wi-Fi fica no link fixo.</p>';
+   '<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm" onclick="glWhats(this)">💬 Enviar no WhatsApp</button><button class="btn sm ghost" onclick="glCopiar(_glHosp,this)">📋 Copiar link do hóspede</button><button class="btn sm ghost" onclick="glCopiar(_glMsg,this)">📝 Copiar mensagem</button></div>'+
+   (p.senha?'<label style="font-size:11px;font-weight:600;color:var(--muted);display:block;margin:10px 0 6px">LINK DESTE HÓSPEDE DE UM ITEM SÓ (COM O CÓDIGO)</label><div style="display:flex;flex-wrap:wrap;gap:6px"><button class="btn sm ghost" onclick="glCopiar(_glHosp+\'&s=checkin\',this)">📋 Check-in &amp; acesso</button>'+(p.secs&&p.secs.portao&&p.secs.portao.on?'<button class="btn sm ghost" onclick="glCopiar(_glHosp+\'&s=portao\',this)">📋 Portão &amp; acesso</button>':'')+'<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+glEsc(hosp+'&s=checkin')+'">👀 Testar check-in</a></div>':'')+
+   '</div>'+
+   '<p style="font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:10px">'+(p.linkPorta&&p.senha?'O link geral está levando o código da porta atual: quem já recebeu o link também vê o código novo, por isso troque o código a cada hóspede.':'O código da porta nunca fica no link fixo. Quem recebe o link do hóspede vê o código dele, que você troca na próxima reserva.')+' A senha do Wi-Fi fica no link fixo.</p>';
 }
 let _glHosp='', _glLong='';
 let _glUrl='', _glMsg='';
@@ -7214,12 +7399,17 @@ function prPeriodo(){
   const per=document.getElementById('prPer').value, hoje=iso(new Date());
   if(per==='prox') return {ini:hoje,fim:adias(hoje,60),rot:'Próximos 60 dias · a partir de '+fdt(hoje)};
   let y=ym.y,m=ym.m; if(per==='seg'){ m++; if(m>11){m=0;y++;} }
+  if(per==='esc'){ const v=(document.getElementById('prMes')||{}).value||''; const mm=v.match(/^(\d{4})-(\d{2})$/); if(mm){ y=+mm[1]; m=+mm[2]-1; } }
   const ini=y+'-'+String(m+1).padStart(2,'0')+'-01', fim=iso(new Date(y,m+1,0));
-  return {ini,fim,rot:MES[m]+' de '+y};
+  return {ini,fim,rot:MES[m]+' de '+y,y,m,mes:per!=='prox'};
 }
+function prPerMuda(){ const v=document.getElementById('prPer').value; document.getElementById('prMesBox').style.display=v==='prox'?'none':''; rPdfRes(); }
 function openPdfRes(modelo){
   document.getElementById('prModelo').value=modelo||'limpeza';
-  document.getElementById('prPer').value=modelo==='completo'?'mes':'prox';
+  document.getElementById('prPer').value=modelo==='completo'?'esc':'prox';
+  const pm=document.getElementById('prMes'); if(pm&&!pm.value) pm.value=ym.y+'-'+String(ym.m+1).padStart(2,'0');
+  const t=S.titular, sr=document.getElementById('prRec');
+  if(sr){ sr.innerHTML=t&&t.ativo?'<option value="1">'+htmlEsc(t.n1||'Você')+'</option><option value="2">'+htmlEsc(t.n2||'Coproprietário(a)')+'</option>':'<option value="1">Você</option>'; sr.value=String((t&&t.recebe)||1); }
   if(!AppState.prIn){ const h=prHoraGuia(); AppState.prIn=h.i; AppState.prOut=h.o; }
   document.getElementById('prIn').value=AppState.prIn||'15:00';
   document.getElementById('prOut').value=AppState.prOut||'11:00';
@@ -7228,12 +7418,14 @@ function openPdfRes(modelo){
 function prDados(){
   const P=prPeriodo(), modelo=document.getElementById('prModelo').value;
   const ok=S.reservas.filter(r=>r.st!=='cancelada');
-  const campo=modelo==='limpeza'?'checkout':'checkin';
-  const rs=ok.filter(r=>r[campo]>=P.ini&&r[campo]<=P.fim).sort((a,b)=>a[campo].localeCompare(b[campo]));
+  const campo=modelo==='limpeza'?'checkout':'checkin', porReceb=modelo!=='limpeza'&&P.mes;
+  const dt=r=>porReceb?(r.receb||r.checkin):r[campo];
+  const rs=ok.filter(r=>dt(r)>=P.ini&&dt(r)<=P.fim).sort((a,b)=>dt(a).localeCompare(dt(b)));
   return {P,modelo,ok,rs};
 }
 function prProximo(ok,r){ return ok.filter(x=>x.id!==r.id&&x.checkin>=r.checkout).sort((a,b)=>a.checkin.localeCompare(b.checkin))[0]; }
 function rPdfRes(){
+  { const md=document.getElementById('prModelo').value, ok2=md==='completo'; ['prRecBox','prRepBtn'].forEach(i=>{ const e=document.getElementById(i); if(e) e.style.display=ok2&&S.titular&&S.titular.ativo?'':'none'; }); const mb=document.getElementById('prMesBox'); if(mb) mb.style.display=document.getElementById('prPer').value==='prox'?'none':''; }
   const {P,modelo,ok,rs}=prDados(), hin=AppState.prIn||'15:00', hout=AppState.prOut||'11:00';
   const prop=htmlEsc(S.prop.nome||'Minha casa'), cid=htmlEsc(S.prop.cid||'');
   const head=(tit)=>`<div class="prHead"><div><h1>${tit}</h1><div class="ps">${prop}${cid?' · '+cid:''} · ${htmlEsc(P.rot)}</div></div><div class="pl">na maré</div></div>`;
@@ -7256,18 +7448,55 @@ function rPdfRes(){
     h+=rs.length?`<table class="prTab"><thead><tr><th>Hóspede</th><th>Entrada</th><th>Saída</th><th class="n">Noites</th><th class="n">Pessoas</th><th class="n">Bruto</th><th class="n">Taxa canal</th><th class="n">Líquido</th><th>Recebe</th></tr></thead><tbody>`+
       rs.map(r=>`<tr><td>${htmlEsc(r.hosp)}${r.canal&&r.canal!=='airbnb'?' <small>('+htmlEsc(r.canal)+')</small>':''}</td><td>${fdt(r.checkin)}</td><td>${fdt(r.checkout)}</td><td class="n">${r.noites||Math.round((pd(r.checkout)-pd(r.checkin))/864e5)}</td><td class="n">${r.pes||'—'}</td><td class="n">${fmt(bruto(r))}</td><td class="n">${fmt(comissao(r))}</td><td class="n">${fmt(liquido(r))}</td><td>${fdt(r.receb||r.checkin)}</td></tr>`).join('')+
       `</tbody><tfoot><tr><td colspan="5">Total · ${rs.length} reserva(s)</td><td class="n">${fmt(tot.b)}</td><td class="n">${fmt(tot.c)}</td><td class="n">${fmt(tot.l)}</td><td></td></tr></tfoot></table>`+
-      (div?`<div class="prDiv">Divisão do aluguel: você ${Math.round(fr*100)}% = <b>${fmt(tot.l*fr)}</b> · ${htmlEsc(t.n2||'coproprietário(a)')} ${100-Math.round(fr*100)}% = <b>${fmt(tot.l*(1-fr))}</b> (valores líquidos).</div>`:'')
+      prBlocoDivisao(P,rs,tot)
       :'<div class="empty">Nenhuma reserva neste período.</div>';
   }
   document.getElementById('prDoc').innerHTML=h+foot;
 }
+
+/* ===== Relatório completo: divisão 50/50, carnê-leão de cada um e repasse ===== */
+function prDivisao(P,rs,tot){
+  const t=S.titular; if(!(t&&t.ativo)) return null;
+  const fr=minhaFracao(), p1={nome:t.n1||'Você',fr}, p2={nome:t.n2||'Coproprietário(a)',fr:1-fr};
+  const rec=(t.recebe===2)?p2:p1, outro=rec===p1?p2:p1;
+  const cl=P.mes?[clApur(P.y,P.m,p1.fr),clApur(P.y,P.m,p2.fr)]:null;
+  const venc=P.mes?lastBiz(P.m===11?P.y+1:P.y,(P.m+1)%12):null;
+  return {p1,p2,rec,outro,cl,venc,rep:+(tot.l*outro.fr).toFixed(2)};
+}
+function prBlocoDivisao(P,rs,tot){
+  const D=prDivisao(P,rs,tot); if(!D||!rs.length) return '';
+  const pc=x=>Math.round(x*100)+'%', P1=D.p1, P2=D.p2;
+  let h=`<div class="prDiv"><b>Divisão do aluguel</b> (coproprietários): ${htmlEsc(P1.nome)} ${pc(P1.fr)} = <b>${fmt(tot.l*P1.fr)}</b> · ${htmlEsc(P2.nome)} ${pc(P2.fr)} = <b>${fmt(tot.l*P2.fr)}</b> (valores líquidos, depois da taxa do canal).</div>`;
+  if(D.cl){
+    const L=(p,a)=>`<tr><td>${htmlEsc(p.nome)} (${pc(p.fr)})</td><td class="n">${fmt(a.rec)}</td><td class="n">${fmt(a.excl)}</td><td class="n">${fmt(a.base)}</td><td class="n"><b>${a.pagar>=10?fmt(a.pagar):'R$ 0,00'}</b></td></tr>`;
+    h+=`<h3 style="font-size:13px;margin:14px 0 6px">Carnê-leão de ${MES[P.m].toLowerCase()} · cada um declara a sua parte no próprio CPF</h3>
+    <table class="prTab"><thead><tr><th>Quem</th><th class="n">Aluguel recebido no mês*</th><th class="n">Exclusões**</th><th class="n">Base de cálculo</th><th class="n">DARF estimado</th></tr></thead><tbody>${L(P1,D.cl[0])}${L(P2,D.cl[1])}</tbody></table>
+    <div style="font-size:10.5px;color:#555;line-height:1.5;margin-top:6px">Vencimento do DARF: <b>${fdt(iso(D.venc))}/${D.venc.getFullYear()}</b> (último dia útil do mês seguinte). DARF abaixo de R$ 10,00 não é emitido e passa para o mês seguinte.
+    * Pelo mês em que o dinheiro entrou (regime de caixa). ** Taxa do canal e despesas dedutíveis do imóvel, na proporção de cada um (Lei 7.739/1989, art. 14; IN RFB 1.500/2014, art. 31). Carnê-leão: Lei 7.713/1988, art. 8º. Cálculo estimado com a tabela de 2026; o valor oficial é o do Carnê-Leão Web (Receita Federal). As deduções pessoais (dependentes, INSS, pensão) cadastradas no app são as suas; a outra pessoa confere as dela no Carnê-Leão Web.</div>`;
+  }
+  h+=`<div class="prDiv" style="background:#E8F4F2;margin-top:12px"><b>Repasse:</b> ${htmlEsc(D.rec.nome)} recebeu o valor do canal e envia a ${htmlEsc(D.outro.nome)} <b>${fmt(D.rep)}</b> (${pc(D.outro.fr)} do líquido) por Pix, com a descrição "Repasse aluguel ${htmlEsc(S.prop.nome||'imóvel')} ${P.mes?MES[P.m].toLowerCase()+'/'+P.y:''}". Guarde o comprovante.</div>`;
+  return h;
+}
+function prRepasseTexto(){
+  const {P,rs}=prDados(); const tot={b:0,c:0,l:0}; rs.forEach(r=>{tot.b+=bruto(r);tot.c+=comissao(r);tot.l+=liquido(r);});
+  const D=prDivisao(P,rs,tot); if(!D) return '';
+  const n=D.outro.nome.split(/\s+/)[0], pc=x=>Math.round(x*100)+'%', mes=P.mes?MES[P.m].toLowerCase()+'/'+P.y:P.rot;
+  const a=D.cl?(D.rec===D.p1?D.cl[1]:D.cl[0]):null;
+  return `Oi, ${n}! 😊\nSegue o repasse do aluguel da ${S.prop.nome||'casa'} · ${mes}.\n\n`+
+    rs.map(r=>`• ${prPrimeiroNome(r.hosp)}: ${fdt(r.checkin)} a ${fdt(r.checkout)} · líquido ${fmt(liquido(r))}`).join('\n')+
+    `\n\nTotal recebido do Airbnb (líquido): ${fmt(tot.l)}\nSua parte (${pc(D.outro.fr)}): *${fmt(D.rep)}*\n\n💸 Pix enviado hoje, ${fdt(iso(new Date()))}, com a descrição "Repasse aluguel ${mes}". O comprovante vai em seguida.`+
+    (a?`\n\nPara o seu carnê-leão de ${MES[P.m].toLowerCase()} (sua parte): aluguel recebido ${fmt(a.rec)}, exclusões ${fmt(a.excl)}. DARF estimado: ${a.pagar>=10?fmt(a.pagar):'R$ 0,00'}, vence em ${fdt(iso(D.venc))}/${D.venc.getFullYear()}. Confira no Carnê-Leão Web, que dá o valor oficial.`:'')+`\n\nQualquer dúvida, me fala! 🙏`;
+}
+function prRepasseWhats(){ const t=prRepasseTexto(); if(!t){ aviso('Ative a divisão entre coproprietários em Impostos para gerar o repasse.'); return; } window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank'); }
+
 function prTexto(){
   const {P,modelo,ok,rs}=prDados(), hin=AppState.prIn||'15:00', hout=AppState.prOut||'11:00';
   if(modelo==='limpeza'){
     return `🧹 Agenda de limpeza · ${S.prop.nome||'casa'}\n${P.rot}\n\n`+(rs.length?rs.map(r=>{const D=prDataLonga(r.checkout), nx=prProximo(ok,r), mesmo=nx&&nx.checkin===r.checkout;
       return `• ${D.sem}, ${D.dia}: faxina após as ${hout}${r.pes?' ('+r.pes+' pessoas saindo)':''}${mesmo?`\n  ⚡ Entra hóspede no mesmo dia: pronta até as ${hin}`:(nx?`\n  Próxima entrada: ${fdt(nx.checkin)}${nx.pes?' · '+nx.pes+' pessoas':''}`:'')}`;}).join('\n'):'Nenhuma faxina no período.');
   }
-  return `📅 Reservas · ${S.prop.nome||'casa'} · ${P.rot}\n\n`+rs.map(r=>`• ${r.hosp}: ${fdt(r.checkin)} a ${fdt(r.checkout)} · líquido ${fmt(liquido(r))}`).join('\n');
+  const rpt=prRepasseTexto();
+  return `📅 Reservas · ${S.prop.nome||'casa'} · ${P.rot}\n\n`+rs.map(r=>`• ${r.hosp}: ${fdt(r.checkin)} a ${fdt(r.checkout)} · líquido ${fmt(liquido(r))}`).join('\n')+(rpt?'\n\n— Mensagem de repasse —\n'+rpt:'');
 }
 function prWhats(){ const tel=fone(S.limpezaPadrao&&S.limpezaPadrao.tel||''); const m=encodeURIComponent(prTexto());
   window.open(document.getElementById('prModelo').value==='limpeza'&&tel?`https://wa.me/55${tel}?text=${m}`:`https://wa.me/?text=${m}`,'_blank'); }
@@ -8018,8 +8247,8 @@ function rInv2(){
   if(dl) dl.innerHTML=cats.map(c=>`<option value="${c}">`).join('');
   const ordenado=[...S.inv2].sort((a,b)=>a.cat.localeCompare(b.cat)||a.nome.localeCompare(b.nome));
   tb.innerHTML=ordenado.length?ordenado.map(i=>`<tr>
-    <td style="font-size:12px;color:var(--muted)">${i.cat}</td>
-    <td class="b">${i.nome}</td>
+    <td><input value="${htmlEsc(i.cat)}" list="ivCats" style="max-width:120px;padding:5px 8px;font-size:12px" onchange="setInv('${i.id}','cat',this.value)"></td>
+    <td><input value="${htmlEsc(i.nome)}" style="min-width:160px;padding:5px 8px;font-weight:600" onchange="setInv('${i.id}','nome',this.value)"></td>
     <td><input type="number" min="1" value="${i.qtd}" style="max-width:70px;padding:5px 8px" onchange="setInv('${i.id}','qtd',this.value)"></td>
     <td><span class="switch" style="transform:scale(.8)"><input type="checkbox" ${i.guia?'checked':''} onchange="setInv('${i.id}','guia',this.checked?1:0)"><span class="tr"></span></span></td>
     <td><button class="icobtn" data-arm="0" onclick="delInv('${i.id}',this)" title="Excluir (toque 2x)">✕</button></td></tr>`).join('')
@@ -8030,7 +8259,8 @@ function rInv2(){
 }
 function setInv(id,k,v){
   const i=S.inv2.find(x=>x.id===id); if(!i)return;
-  i[k]= k==='qtd'?Math.max(1,+v||1):v;
+  if((k==='nome'||k==='cat')&&!String(v).trim()) return rInv2();
+  i[k]= k==='qtd'?Math.max(1,+v||1):(k==='nome'||k==='cat')?sanear(String(v).trim()):v;
   save(); rInv2();
 }
 function addInv(){
@@ -8663,7 +8893,7 @@ function rxForm(){
   if(meu) h+='<div class="note blue" style="margin-top:12px">Preenchido com o que o Na Maré já sabe (avaliações, Superhost, Tarifário, comps, regras e Estimador). Complete fotos, capa, reserva instantânea e calendário — só você vê isso no Airbnb.</div>';
   box.innerHTML=h;
 }
-function rxAbasLista(novo){ return [['nota','Nota'],['aval',novo?'Lançamento':'Avaliações'],['cmp','Comparativo'],['cal','Calendário'],['mk','Mercado']]; }
+function rxAbasLista(novo){ return [['nota','Nota'],['ia','🤖 IA'],['aval',novo?'Lançamento':'Avaliações'],['cmp','Comparativo'],['cal','Calendário'],['mk','Mercado']]; }
 function rxPlano(d,A){ // plano das 5 primeiras avaliações (anúncio novo)
   const me=rxNum(d.mercado)||((rxMercadoPos(d)||{}).medPreco)||null;
   const vit=A.falhas.filter(c=>c.pil==='F'||c.pil==='T').length;
@@ -8789,7 +9019,103 @@ function rxAcoesHtml(A){
     (A.fortes.length?`<div class="rxfortes"><b>✅ Pontos fortes:</b> ${A.fortes.map(c=>c.tit).join(' · ')}</div>`:'')+
     (A.falta.length?`<div class="rxfalta"><b>Falta informar (${A.falta.length}):</b> ${A.falta.map(c=>c.tit).join(' · ')}</div>`:'');
 }
+
+/* ===== Raio X · Prontidão para agentes de IA (Muse da Meta, ChatGPT, Gemini) =====
+   Agentes de IA leem o anúncio como um robô: precisam de dados completos, números e nada contraditório.
+   Também comparam canais: quem existe só no Airbnb depende do Airbnb liberar acesso ao agente. */
+const RX_IA_CANAIS=[['airbnb','Airbnb'],['booking','Booking.com'],['decolar','Decolar / CVC (já conectados ao Muse no Brasil)'],['google','Google (Perfil da Empresa / Maps)'],['direto','Página própria com link de reserva direta'],['whats','WhatsApp Business com catálogo'],['insta','Instagram da casa']];
+function rxIaSet(k,v){ const d=rxData(); d.ia=d.ia||{}; d.ia[k]=v; save(); rxRes(); }
+function rxIaDados(){ // junta anúncio (Raio X) + o que o Na Maré já sabe da casa
+  const d=rxData(), meu=rxModoAtual()==='meu', g=meu&&S.guia||{}, P=meu&&S.prop||{};
+  const secs=g.secs||{}, tx=k=>(secs[k]&&secs[k].on!==false&&secs[k].tx)||'';
+  const itens=meu&&Array.isArray(S.inv2)?S.inv2.filter(i=>i.guia).map(i=>i.nome):[];
+  return {d,meu,g,P,tx,itens};
+}
+function rxIaChecks(){
+  const {d,meu,g,tx,itens}=rxIaDados(), T=(d.tit||''), D=(d.desc||''), TD=(T+' '+D).toLowerCase(), am=d.amen||{}, ia=d.ia||{};
+  const L=[], add=(id,ok,t,dica,peso)=>L.push({id,ok,t,dica,peso:peso||1});
+  // 1. Título que um agente entende
+  add('tit', T? (/(juque|praia|centro|bairro|condom|vila|beira|pé na areia)/i.test(T)&&/(piscina|praia|m da|vista|churras|jacuzzi|pet|ar)/i.test(T)):null,
+    'Título diz o tipo, o lugar e o diferencial','Ex.: "Casa em condomínio com piscina · 700 m da praia de Juquehy". O agente compara títulos lado a lado: lugar + diferencial em número ganha.',2);
+  // 2. Números concretos
+  const dist=/\d+\s?(m|metros|km|min)\b/i.test(D);
+  add('num', D?dist:null,'Distância da praia em número (metros ou minutos a pé)','Agentes filtram por "perto da praia" usando números. Escreva "700 m (cerca de 9 min a pé)" e use o mesmo número em todo lugar.',2);
+  // 3. Coerência de camas
+  if(D){ const casal=(D.match(/cama[s]? de casal|queen|king/gi)||[]).length, bic=/bicama/i.test(D), sof=/sof[aá][- ]cama/i.test(D), cam=rxNum(d.camas);
+    let ok=null, info='';
+    if(cam!==null){ const est=(casal||0)+(bic?2:0)+(sof?1:0); if(est){ ok=Math.abs(est-cam)<=1; info=' A descrição sugere cerca de '+est+' camas; o anúncio mostra '+cam+'.'; } }
+    else if(bic||sof||casal) ok=null;
+    add('camas',ok,'Camas da descrição batem com "Onde você vai dormir"','Quando o texto diz uma coisa e a lista de camas diz outra, o agente desconfia ou repete a informação errada para o hóspede.'+info,2); }
+  // 4. Comodidades
+  const nCom=rxNum(d.nComod); add('ncom', nCom===null?null:nCom>=35,'Comodidades marcadas: 35 ou mais','Agentes filtram por item ("tem ar nos quartos?", "aceita pet?"). Item que não está marcado não existe para eles. Hoje: '+(nCom===null?'informe o número abaixo':nCom)+'.',2);
+  const ess=['wifi','ar','cozinha','vaga','enxoval','lavadora']; const kn=ess.filter(k=>am[k]==='1'||am[k]==='0');
+  add('ess', kn.length<3?null:ess.every(k=>am[k]==='1'),'Básicos marcados: Wi-Fi, ar, cozinha, vaga, enxoval, máquina','São os filtros mais usados em pedidos como "casa com ar e estacionamento".',1);
+  // 5. Segurança
+  add('seg', /mon[oó]xido/i.test(TD)?true:(am.co==='1'?true:am.co==='0'?false:null),'Detector de monóxido de carbono e extintor informados','O Airbnb mostra "Detector de monóxido de carbono não informado". Para família com criança isso pesa, e agentes leem essa linha. Marque o que tem e instale o que falta.',1);
+  // 6. Fotos
+  const nf=rxNum(d.fotos); add('fot', nf===null?null:nf>=25,'25+ fotos, com todos os cômodos e a área externa','Agentes de IA também "veem" as fotos: cada cômodo citado no texto precisa aparecer numa foto.',1);
+  // 7. Informações práticas (o Na Maré já tem no guia)
+  if(meu){ const ck=/\d{1,2}\s?h|\d{1,2}:\d{2}/.test(tx('checkin')+' '+tx('partida'));
+    add('hor',ck,'Horários de check-in e checkout definidos no guia','Pergunta nº 1 que o agente faz antes de reservar. Preencha em Guia do Hóspede.',1);
+    add('reg',!!tx('regras').trim(),'Regras da casa escritas','O agente confere regras (pets, festas, silêncio) para não sugerir a casa errada.',1);
+    add('loc',!!(tx('rest')||tx('mercado')||tx('cafe')||(S.guia.locais&&Object.keys(S.guia.locais).length)),'Arredores com nomes reais (mercado, restaurante, farmácia)','"Tem mercado perto?" é pergunta comum. Nomes e distâncias reais ajudam o agente a responder.',1);
+    add('inv',itens.length>=10,'Lista de itens da casa completa ('+itens.length+')','Cada item listado vira resposta pronta: "tem ferro?", "tem cadeira de praia?".',1); }
+  // 8. Reputação
+  const nav=rxNum(d.nAval); add('rep', nav===null?null:nav>=5,'5 ou mais avaliações','Agentes ordenam por nota e quantidade de avaliações. Anúncio novo: peça avaliação aos 5 primeiros hóspedes.',1);
+  // 9. Canais (onde o agente consegue te achar e reservar)
+  const nc=RX_IA_CANAIS.filter(([k])=>ia[k]).length;
+  add('can', Object.keys(ia).length?nc>=3:null,'Casa encontrável em 3+ canais','O Muse da Meta no Brasil já conversa com Decolar e CVC; o Airbnb não aparece entre os parceiros anunciados. Estar só no Airbnb deixa a casa fora de parte das buscas por agente.',2);
+  add('dir', ia.direto===undefined?null:!!ia.direto,'Link de reserva direta (página própria)','Uma página pública com a ficha da casa (abaixo) e um botão de reserva é lida por qualquer agente, sem depender de integração.',2);
+  return L;
+}
+function rxIaFicha(){ // texto + JSON-LD (schema.org VacationRental) para página própria, Google e agentes de IA
+  const {d,meu,g,P,tx,itens}=rxIaDados(); const linhas=[];
+  const nome=(meu&&(P.nome||g.wr))||d.tit||'Casa'; const cid=(meu&&P.cid)||'';
+  linhas.push(nome+(cid?' — '+cid:''));
+  if(d.desc) linhas.push(String(d.desc).trim());
+  const q=rxNum(d.quartos), c=rxNum(d.camas), b=rxNum(d.banh), h=rxNum(d.cap||d.hosp);
+  const cap=[h&&h+' hóspedes',q&&q+' quartos',c&&c+' camas',b&&b+' banheiros'].filter(Boolean).join(' · '); if(cap) linhas.push('Capacidade: '+cap);
+  if(meu){ const ci=tx('checkin').match(/(\d{1,2})\s?h/i), co=tx('partida').match(/(\d{1,2})\s?h/i);
+    if(ci||co) linhas.push('Check-in: '+(ci?ci[1]+'h':'—')+' · Checkout: '+(co?co[1]+'h':'—'));
+    if(itens.length) linhas.push('Itens da casa: '+itens.join(', '));
+    const reg=tx('regras').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,8); if(reg.length) linhas.push('Regras: '+reg.join(' | '));
+    const loc=[]; ['cafe','rest','noturno','mercado'].forEach(k=>((S.guia.locais||{})[k]||[]).forEach(l=>l&&l.nome&&loc.push(l.nome+(l.end?' ('+l.end+')':'')))); if(loc.length) linhas.push('Perto: '+loc.slice(0,10).join('; '));
+    if(g.insta) linhas.push('Instagram: '+g.insta); }
+  if(d.url) linhas.push('Reserva no Airbnb: '+String(d.url).split('?')[0]);
+  const txt=linhas.join('\n');
+  const ld={'@context':'https://schema.org','@type':'VacationRental',name:nome,description:d.desc||'',address:{'@type':'PostalAddress',addressLocality:cid||undefined,addressCountry:'BR'},
+    containsPlace:{'@type':'Accommodation',occupancy:h?{'@type':'QuantitativeValue',value:h}:undefined,numberOfBedrooms:q||undefined,numberOfBathroomsTotal:b||undefined,
+      amenityFeature:(itens.length?itens:RX_AMEN.filter(([k])=>(d.amen||{})[k]==='1').map(a=>a[1])).slice(0,40).map(n=>({'@type':'LocationFeatureSpecification',name:n,value:true}))},
+    url:d.url?String(d.url).split('?')[0]:undefined};
+  return {txt,ld:'<script type="application/ld+json">\n'+JSON.stringify(ld,null,2)+'\n<\/script>'};
+}
+function rxIaCopiar(q){ const F=rxIaFicha(); const v=q==='ld'?F.ld:F.txt; try{ navigator.clipboard.writeText(v).then(()=>aviso('Copiado.','ok'),()=>prompt('Copie:',v)); }catch(e){ prompt('Copie:',v); } }
+function rxIaHtml(d){
+  const L=rxIaChecks(), val=L.filter(c=>c.ok!==null), mx=val.reduce((a,c)=>a+c.peso,0), pt=val.reduce((a,c)=>a+(c.ok?c.peso:0),0);
+  const sc=mx?Math.round(pt/mx*100):null, ia=d.ia||{};
+  const cor=sc===null?'var(--muted)':sc>=80?'#1E7A4F':sc>=60?'#17708A':sc>=40?'#C98A10':'#B8412F';
+  const ic=c=>c.ok===true?'✅':c.ok===false?'❌':'❔';
+  const F=rxIaFicha();
+  return `<div style="padding:4px 0">
+  <div style="display:flex;gap:14px;align-items:center;margin:6px 0 12px"><div style="font-size:40px;font-weight:800;color:${cor}">${sc===null?'—':sc}</div>
+   <div><b>Prontidão para agentes de IA</b><div style="font-size:12px;color:var(--muted);line-height:1.5">Muse (Meta), ChatGPT e Gemini já pesquisam e reservam hospedagem por conversa. Eles leem o anúncio como um robô: dados completos, números, nada contraditório e presença em mais de um canal. ${val.length}/${L.length} critérios com dados.</div></div></div>
+  ${L.map(c=>`<div style="display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line,#e3e9ea)"><div style="font-size:17px">${ic(c)}</div><div><b style="font-size:13.5px">${c.t}</b><div style="font-size:12px;color:var(--muted);line-height:1.5;margin-top:2px">${c.dica}</div></div></div>`).join('')}
+  <div style="margin-top:12px;padding:12px;border-radius:12px;background:var(--soft,#f2f6f6)">
+   <b style="font-size:13px">Dados que o Raio X não lê sozinho</b>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><label style="font-size:12px">Nº de comodidades no anúncio <input type="number" min="0" style="width:80px" value="${htmlEsc(d.nComod||'')}" onchange="rxSet('nComod',this.value)"></label>
+   <label style="font-size:12px">Camas em "Onde você vai dormir" <input type="number" min="0" style="width:70px" value="${htmlEsc(d.camas||'')}" onchange="rxSet('camas',this.value)"></label></div>
+   <b style="font-size:13px">Onde a casa está hoje</b>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${RX_IA_CANAIS.map(([k,l])=>`<label class="chk" style="font-size:12px;margin:0"><input type="checkbox" ${ia[k]?'checked':''} onchange="rxIaSet('${k}',this.checked?1:0)"><span>${l}</span></label>`).join('')}</div>
+  </div>
+  <div style="margin-top:12px"><b style="font-size:13px">📄 Ficha da casa para IA</b>
+   <p style="font-size:12px;color:var(--muted);line-height:1.5;margin:4px 0 8px">Texto único e coerente, montado com o anúncio e com o que o Na Maré já sabe (guia, itens, regras, arredores). Use igual em todos os canais. O código JSON-LD vai numa página própria: é o formato que buscadores e agentes de IA leem direto.</p>
+   <textarea readonly rows="7" style="width:100%;font-size:12px">${htmlEsc(F.txt)}</textarea>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" onclick="rxIaCopiar('txt')">📋 Copiar ficha</button><button class="btn sm ghost" onclick="rxIaCopiar('ld')">{ } Copiar JSON-LD</button></div>
+  </div></div>`;
+}
+
 function rxAbaHtml(aba,d,A){
+  if(aba==='ia') return rxIaHtml(d);
   if(aba==='cmp') return rxCompHtml(d,A);
   if(aba==='aval'){
     if(A.novo) return rxPlanoHtml(d,A);
@@ -8979,6 +9305,8 @@ function rxLer(){ // lê a captura automática ou o texto copiado da página do 
   if((m=T.match(/(\d{1,2})\s*anos?\s*(?:hospedando|como anfitri)/i))||(m=T.match(/anfitri[ãa]o?\s*h[áa]\s*(\d{1,2})\s*anos?/i))){ d.anos=m[1]; achou.push(m[1]+' anos de anfitrião'); }
   if((m=T.match(/(\d{1,2})\s*h[óo]spedes?\s*·\s*(\d{1,2})\s*quartos?\s*·\s*(\d{1,2})\s*camas?\s*·\s*(\d{1,2})\s*banheiros?/i))){ d.cap=m[1]; d.quartos=m[2]; d.camas=m[3]; d.banh=m[4]; achou.push(m[1]+' hóspedes · '+m[2]+' quartos'); }
   if(!d.cap&&(m=T.match(/m[áa]ximo de (\d{1,2}) h[óo]spedes?/i))){ d.cap=m[1]; achou.push(m[1]+' hóspedes (máx.)'); }
+  if((m=T.match(/todas as (\d{1,3}) comodidades/i))){ d.nComod=m[1]; achou.push(m[1]+' comodidades'); } // usado no Raio X · IA
+  if(/(indispon[ií]vel:\s*detector de mon[oó]xido|mon[oó]xido de carbono n[ãa]o informado)/i.test(T)){ d.amen=d.amen||{}; d.amen.co='0'; } else if(/detector de mon[oó]xido de carbono/i.test(T)){ d.amen=d.amen||{}; d.amen.co='1'; }
   // preço
   let di=null,n=null;
   if((m=T.match(/R\$\s?([\d.]+(?:,\d{2})?)\s*(?:\/\s*|por\s+)?noite/i))) di=num(m[1]);
@@ -9101,6 +9429,45 @@ function irOportunidades(y){
 }
 function irSet(k,v){ const o=irAnoDados(); o[k]=typeof v==='string'?sanear(v):v; save(); rIrPlanRes(); rIrMet(); }
 function irSetCL(k,v){ AppState[k]=Math.max(0,rxNum(v)||0); save(); rIrPlanRes(); rIrMet(); seguro(rImp); seguro(rFechamento); seguro(rClArq); }
+
+/* ===== Checagem de segurança (5 falhas clássicas de app, aplicadas ao Na Maré) ===== */
+function segChecks(){
+  const L=[], add=(n,st,t,d)=>L.push({n,st,t,d}); // st: ok | warn | bad | na
+  const gh=gGhCfg(), tok=String(gh.tok||''), g=S.guia||{};
+  let bk=''; try{ bk=JSON.stringify(AppState); }catch(e){}
+  // 1. RLS / banco aberto
+  add(1,'ok','Banco de dados aberto (RLS desligado)','O Na Maré não tem banco online: reservas, valores e CPFs ficam só neste aparelho. O guia publicado no GitHub vai criptografado (AES-GCM): sem a chave que está no link, o arquivo é ilegível, e qualquer alteração nele é recusada na abertura.');
+  // 2. Segredo no front end
+  if(!tok) add(2,'ok','Chave secreta exposta no app','Nenhuma chave guardada neste aparelho. O código do app não tem senhas nem chaves embutidas.');
+  else { const fina=/^github_pat_/.test(tok), noBk=!bk.includes(tok), noGuia=!JSON.stringify(g).includes(tok);
+    add(2, !noBk||!noGuia?'bad':fina?'ok':'warn','Chave secreta exposta no app',
+      (!noBk||!noGuia?'A chave do GitHub apareceu nos dados do app. Apague-a no GitHub agora e crie outra.':
+       fina?'A chave do GitHub é do tipo restrito (fine-grained), fica só neste navegador e não entra no backup nem no guia. Use validade de 90 dias e acesso só ao repositório namarehost, com "Contents: Read and write".':
+       'A chave é do tipo clássico (ghp_), que costuma abrir todos os seus repositórios. Troque por uma chave restrita (fine-grained) só do namarehost.')+' <a href="javascript:void 0" onclick="if(confirm(\'Remover a chave do GitHub deste aparelho?\')){gGhRemover();segRender();}">Remover chave deste aparelho</a>'); }
+  // 3. Permissão só no front: o que o hóspede (e quem recebeu o link antes) consegue ver
+  const porta=!!(g.linkPorta&&String(g.senha||'').trim()), portao=!!String(g.senhaCond||'').trim();
+  const hojeR=(S.reservas||[]).filter(r=>r.codAcesso&&r.tel&&String(r.tel).replace(/\D/g,'').slice(-4)===String(r.codAcesso));
+  add(3, porta?'warn':'ok','O que o link mostra sem você perceber',
+    (porta?'O <b>código da porta</b> está no link geral: quem já recebeu o link também vê o código novo. <b>Troque o código a cada hóspede</b> (no checkout) ou desligue a opção no quadro do link.':'O código da porta só vai no link de cada hóspede.')+
+    (portao?' A senha do portão do condomínio vai no link fixo: se o condomínio trocar a senha raramente, avise a administração quando alguém indesejado tiver o link.':'')+
+    (hojeR.length?' '+hojeR.length+' reserva(s) usam os 4 últimos dígitos do telefone como código: é previsível para quem conhece o hóspede, mas aceitável se o código mudar a cada estadia.':''));
+  // 4. Rate limit
+  add(4,'na','Sem limite de tentativas (rate limit)','Não se aplica: o Na Maré não tem servidor próprio que receba pedidos. O GitHub e o leitor de anúncios do Raio X (Jina) têm limites próprios.');
+  // 5. Webhook sem assinatura
+  add(5,'ok','Entrada de dados sem verificação (webhook sem assinatura)','O app não recebe webhooks. O que entra de fora (backup, CSV do Airbnb, link .ics) passa por limpeza antes de salvar, e o guia mostra todo texto como texto: código colado no guia não roda no celular do hóspede (testado).');
+  // extra: backups
+  add(6,'warn','Backup tem dados pessoais','O arquivo de backup traz nomes, telefones, valores e CPFs. Guarde em lugar privado e não mande em grupo de WhatsApp. A chave do GitHub nunca vai no backup.');
+  return L;
+}
+function segRender(){
+  const box=document.getElementById('segCard'); if(!box) return;
+  const L=segChecks(), ic={ok:'✅',warn:'⚠️',bad:'❌',na:'➖'}, ruins=L.filter(c=>c.st==='bad'||c.st==='warn').length;
+  box.innerHTML='<div class="sech"><h3>🔒 Checagem de segurança</h3><span style="font-size:12px;color:var(--muted)">'+(ruins?ruins+' ponto(s) de atenção':'tudo certo')+'</span></div>'+
+   '<p style="font-size:12px;color:var(--muted);line-height:1.5;margin:2px 0 6px">As 5 falhas mais comuns em apps (banco aberto, chave exposta, permissão só na tela, sem limite de tentativas e webhook sem assinatura), aplicadas ao Na Maré e ao guia do hóspede.</p>'+
+   L.map(c=>'<div style="display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line,#e3e9ea)"><div style="font-size:16px">'+ic[c.st]+'</div><div><b style="font-size:13px">'+c.t+'</b><div style="font-size:12px;color:var(--muted);line-height:1.5;margin-top:2px">'+c.d+'</div></div></div>').join('');
+}
+
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persisted().then(x=>{ if(!x) navigator.storage.persist(); }).catch(()=>{}); }catch(e){}
 function irPara(tab,id){
   const b=document.querySelector('#nav button[data-t='+tab+']'); if(b) b.click();
   setTimeout(()=>{ const e=document.getElementById(id); if(e){ try{ e.scrollIntoView({behavior:'smooth',block:'start'}); }catch(_){} e.classList.add('pisca'); setTimeout(()=>e.classList.remove('pisca'),1600); } },60);
