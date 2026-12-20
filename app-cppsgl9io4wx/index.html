@@ -1541,7 +1541,7 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
 <div class="ovl" id="ovlPdfRes">
   <div class="modal" style="max-width:760px">
     <h2>Reservas em PDF</h2>
-    <div class="fr prCtrl" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <div class="fr prCtrl" style="grid-template-columns:repeat(auto-fit,minmax(128px,1fr))">
       <div class="f"><label>Modelo</label><select id="prModelo" onchange="rPdfRes()"><option value="limpeza">Limpeza (sem valores)</option><option value="completo">Completo (com valores)</option></select></div>
       <div class="f"><label>Período</label><select id="prPer" onchange="prPerMuda()"><option value="esc">Mês do relatório</option><option value="prox">Próximos 60 dias</option></select></div>
       <div class="f" id="prMesBox"><label>Mês</label><input id="prMes" type="month" onchange="rPdfRes()"></div>
@@ -4067,7 +4067,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.43 (dez/2026 · PDF de reservas e limpeza com todas as páginas)';
+const NA_MARE_VERSAO='1.1.44 (dez/2026 · Testado no celular: PDF, repasse, guia e backup)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
