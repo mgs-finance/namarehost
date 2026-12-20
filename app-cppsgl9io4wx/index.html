@@ -713,7 +713,7 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
     <div class="card">
       <div class="sech"><h2>Reservas do mês</h2><div style="display:flex;gap:8px"><button class="btn sm ghost" onclick="document.getElementById('csvFile').click()">📥 Importar CSV</button><button class="btn sm ghost" onclick="csvAjuda()" title="Como baixar o arquivo do Airbnb">?</button><input type="file" id="csvFile" accept=".csv,text/csv" style="display:none"><button class="btn sm ghost" onclick="document.getElementById('icsFile').click()">🔗 Sincronizar .ics de outro canal</button><input type="file" id="icsFile" accept=".ics,text/calendar" style="display:none"><button class="btn sm ghost" onclick="expIcs(this)">📅 Exportar agenda (.ics)</button><button class="btn sm ghost" onclick="expLembretes(this)" title="Arquivo de calendário com alarme: DARF, check-ins e viradas">🔔 Lembretes</button><button class="btn sm ghost" onclick="openPdfRes('completo')" title="Lista das reservas em PDF, com valores">📄 PDF</button><button class="btn sm ghost" onclick="openBloqueio(null,pick||undefined)">🔒 Bloquear datas</button><button class="btn sm" onclick="openReserva(null,pick||undefined)">+ Nova reserva</button></div></div>
       <div style="overflow-x:auto"><table><thead><tr>
-        <th>Hóspede</th><th>Canal</th><th>Check-in</th><th>Check-out</th><th>Noites</th><th>Bruto</th><th>Comissão</th><th>Líquido</th><th>Status</th><th></th>
+        <th>Hóspede</th><th>Canal</th><th>Check-in</th><th>Check-out</th><th>Noites</th><th>Bruto</th><th>Comissão</th><th>Líquido</th><th id="thParte" style="display:none">Parte de cada um</th><th>Status</th><th></th>
       </tr></thead><tbody id="tbRes"></tbody></table></div>
     </div>
   </section>
@@ -4067,7 +4067,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.44 (dez/2026 · Testado no celular: PDF, repasse, guia e backup)';
+const NA_MARE_VERSAO='1.1.45 (dez/2026 · Parte de cada um nas reservas + carnê-leão com taxa real e sem exclusões de antes da locação)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
@@ -4329,10 +4329,12 @@ function dreMesConsolidado0(y,m){
     const ds=(p.despesas||[]).filter(d=>inMonth(d.data,y,m));
     const recH=rs.reduce((a,r)=>a+(+r.val||0),0);
     const recT=rs.reduce((a,r)=>a+(+r.tx||0),0);
-    const com=rs.reduce((a,r)=>a+((+r.val||0)+(+r.tx||0))*(((p.cfg&&p.cfg.com&&p.cfg.com[r.canal])||0)/100),0);
+    const com=rs.reduce((a,r)=>a+((typeof r.com==='number'&&isFinite(r.com))?r.com:((+r.val||0)+(+r.tx||0))*(((p.cfg&&p.cfg.com&&p.cfg.com[r.canal])||0)/100)),0); // taxa real do CSV quando existe
+    // antes do primeiro aluguel do ano não há locação: condomínio/IPTU e despesas desses meses não viram exclusão (leitura conservadora do art. 14 da Lei 7.739/1989)
+    const iniLoc=(p.reservas||[]).filter(r=>r.st!=='cancelada'&&String(r.receb||r.checkin).slice(0,4)===String(y)).map(r=>+String(r.receb||r.checkin).slice(5,7)-1).reduce((a,b)=>Math.min(a,b),99), antesLoc=m<iniLoc;
     const desp=ds.reduce((a,d)=>a+(+d.val||0),0);
-    const despDed=ds.filter(d=>catInfo(d.cat)[2]).reduce((a,d)=>a+(+d.val||0),0);
-    const fixDed=(+(p.cfg&&p.cfg.cond)||0)+(+(p.cfg&&p.cfg.iptu)||0);
+    const despDed=antesLoc?0:ds.filter(d=>catInfo(d.cat)[2]).reduce((a,d)=>a+(+d.val||0),0);
+    const fixDed=antesLoc?0:(+(p.cfg&&p.cfg.cond)||0)+(+(p.cfg&&p.cfg.iptu)||0);
     acc.recH+=recH; acc.recT+=recT; acc.com+=com; acc.desp+=desp; acc.despDed+=despDed; acc.fixDed+=fixDed;
     acc.clProps.push({id,rec:recH+recT,com,rest:despDed+fixDed,excl:com+despDed+fixDed}); // por imóvel: o excedente só abate aluguel do MESMO imóvel (SC Cosit 116/2019)
     if(recH+recT>0) porProp.push({nome:p.prop.nome||'Sem nome',rec:recH+recT});
@@ -4539,6 +4541,12 @@ function rPainel(){
   rPace(); rRadar();
 }
 
+function resParteTd(r){ // divisão entre coproprietários direto na linha da reserva
+  const t=S.titular; if(!(t&&t.ativo)) return '';
+  const fr=minhaFracao(), l=liquido(r), a=(t.n1||'Você').split(/\s+/)[0], b=(t.n2||'Coproprietário').split(/\s+/)[0], rec=t.recebe===2?b:a, out=t.recebe===2?a:b, rep=t.recebe===2?l*fr:l*(1-fr);
+  if(r.st==='cancelada') return '<td class="num">—</td>';
+  return '<td class="num" style="white-space:nowrap;font-size:12.5px">'+htmlEsc(a)+' <b>'+fmt(l*fr)+'</b><br>'+htmlEsc(b)+' <b>'+fmt(l*(1-fr))+'</b><div style="font-size:11px;color:var(--muted)">Pix '+htmlEsc(rec)+' → '+htmlEsc(out)+': '+fmt(rep)+(r.receb?' · após '+fdt(r.receb):'')+'</div></td>';
+}
 function rReservas(){
   { const d=document.getElementById('csvPassos'); if(d) d.open=!(S.reservas&&S.reservas.length); }
   // calendário
@@ -4595,15 +4603,17 @@ function rReservas(){
      <div class="row tot"><span class="lbl">Receita líquida</span><b class="num">${fmt(d.rec-d.com)}</b></div>`;
   // tabela
   const tb=document.getElementById('tbRes');
+  { const th=document.getElementById('thParte'), t=S.titular; if(th){ th.style.display=(t&&t.ativo)?'':'none'; th.textContent=(t&&t.ativo)?'Parte de cada um ('+Math.round(minhaFracao()*100)+'/'+(100-Math.round(minhaFracao()*100))+')':''; } }
   const rs=S.reservas.filter(r=>inMonth(r.checkin,ym.y,ym.m)).sort((a,b)=>a.checkin.localeCompare(b.checkin));
   tb.innerHTML=rs.length?rs.map(r=>`<tr>
     <td class="b">${r.hosp}${viradaMesmoDia(r)?' <span class="tag pend" title="Outro hóspede entra no dia em que este sai">⚡ virada no mesmo dia</span>':''}</td><td><span class="tag ${r.canal}">${r.canal}</span></td>
     <td class="num">${fdt(r.checkin)}</td><td class="num">${fdt(r.checkout)}</td><td class="num">${noites(r)}</td>
     <td class="num">${fmt(bruto(r))}</td><td class="num" style="color:var(--bad)">${fmt(comissao(r))}</td>
     <td class="num b">${fmt(liquido(r))}</td>
+    ${resParteTd(r)}
     <td><span class="tag ${r.st==='cancelada'?'canc':r.st==='concluida'?'ok':'pend'}">${r.st}</span></td>
     <td style="white-space:nowrap"><button class="icobtn" onclick="openMsg('${r.id}')" title="Mensagem WhatsApp">💬</button><button class="icobtn" onclick="openCtr('${r.id}')" title="Contrato de temporada">📄</button><button class="icobtn" onclick="openReserva('${r.id}')" title="Editar">✎</button><button class="icobtn" onclick="delReserva('${r.id}',this)" title="Excluir (toque 2x)">✕</button></td>
-  </tr>`).join(''):'<tr><td colspan="10"><div class="empty">Nenhuma reserva com check-in neste mês.</div></td></tr>';
+  </tr>`).join(''):'<tr><td colspan="11"><div class="empty">Nenhuma reserva com check-in neste mês.</div></td></tr>';
 }
 
 function rFin(){
