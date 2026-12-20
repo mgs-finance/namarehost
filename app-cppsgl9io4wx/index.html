@@ -1547,6 +1547,7 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
       <div class="f"><label>Check-in a partir de</label><input id="prIn" type="time" value="15:00" onchange="prHoras()"></div>
       <div class="f"><label>Check-out até</label><input id="prOut" type="time" value="11:00" onchange="prHoras()"></div>
     </div>
+    <div id="prOcultas" class="prCtrl" style="margin:-4px 0 8px"></div>
     <div id="prDoc" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;max-height:58vh;overflow:auto"></div>
     <div class="note prCtrl" style="margin-top:8px;font-size:11.5px">No PDF para a limpeza saem só o primeiro nome do hóspede, as datas e o número de pessoas: sem valores, telefone ou código da reserva. Em "Salvar PDF", escolha <b>Salvar como PDF</b> na janela de impressão. Se nada abrir aqui dentro do Claude, abra o Na Maré no navegador (Safari ou Chrome) ou use "Enviar no WhatsApp".</div>
     <div class="mfoot" style="gap:8px;flex-wrap:wrap">
@@ -4064,7 +4065,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.41 (dez/2026 · Pronto para celular: iPhone e Android)';
+const NA_MARE_VERSAO='1.1.42 (dez/2026 · PDF da limpeza sem as faxinas que já passaram)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
@@ -7420,8 +7421,14 @@ function prDados(){
   const ok=S.reservas.filter(r=>r.st!=='cancelada');
   const campo=modelo==='limpeza'?'checkout':'checkin', porReceb=modelo!=='limpeza'&&P.mes;
   const dt=r=>porReceb?(r.receb||r.checkin):r[campo];
-  const rs=ok.filter(r=>dt(r)>=P.ini&&dt(r)<=P.fim).sort((a,b)=>dt(a).localeCompare(dt(b)));
-  return {P,modelo,ok,rs};
+  let rs=ok.filter(r=>dt(r)>=P.ini&&dt(r)<=P.fim).sort((a,b)=>dt(a).localeCompare(dt(b)));
+  let ocultas=0;
+  if(modelo==='limpeza'&&!AppState.prVerFeitas){ // limpeza já feita (marcada) ou de hoje depois do horário de entrada: não vai para o PDF
+    const hj=iso(new Date()), agora=new Date(), [hh,mm]=String(AppState.prIn||'15:00').split(':').map(Number);
+    const passou=r=>{ const L=(S.limpezas||{})[r.id]; if(L&&L.feita) return true; if(r.checkout<hj) return true;
+      if(r.checkout===hj){ const lim=new Date(); lim.setHours(hh||15,mm||0,0,0); return agora>=lim; } return false; };
+    const n0=rs.length; rs=rs.filter(r=>!passou(r)); ocultas=n0-rs.length; }
+  return {P,modelo,ok,rs,ocultas};
 }
 function prProximo(ok,r){ return ok.filter(x=>x.id!==r.id&&x.checkin>=r.checkout).sort((a,b)=>a.checkin.localeCompare(b.checkin))[0]; }
 function rPdfRes(){
@@ -7433,6 +7440,7 @@ function rPdfRes(){
   let h='';
   if(modelo==='limpeza'){
     h=head('Agenda de limpeza');
+    { const oc=prDados().ocultas; const nt=document.getElementById('prOcultas'); if(nt) nt.innerHTML=(oc||AppState.prVerFeitas)?'<label class="chk" style="margin:0;font-size:12px"><input type="checkbox" '+(AppState.prVerFeitas?'checked':'')+' onchange="AppState.prVerFeitas=this.checked?1:0;save();rPdfRes()"><span>Mostrar limpezas que já passaram'+(oc?' ('+oc+' oculta'+(oc>1?'s':'')+': já feitas ou de hoje depois das '+htmlEsc(AppState.prIn||'15:00')+')':'')+'</span></label>':''; }
     h+=rs.length?rs.map(r=>{
       const D=prDataLonga(r.checkout), nx=prProximo(ok,r), mesmo=nx&&nx.checkin===r.checkout;
       const nxTxt=nx?(()=>{const N=prDataLonga(nx.checkin); return `${N.sem}, ${N.dia} às ${hin}${nx.pes?' · '+nx.pes+' pessoa'+(nx.pes>1?'s':''):''}`;})():'sem reserva marcada';
@@ -7442,6 +7450,7 @@ function rPdfRes(){
         <div class="prChk">☐ Casa limpa &nbsp; ☐ Roupa de cama e toalhas &nbsp; ☐ Lixo &nbsp; ☐ Reposição (papel, sabonete) &nbsp; ☐ Avisar quando terminar</div></div>`;
     }).join(''):'<div class="empty">Nenhum check-out neste período.</div>';
   } else {
+    { const nt=document.getElementById('prOcultas'); if(nt) nt.innerHTML=''; }
     h=head('Reservas');
     const tot={b:0,c:0,l:0}; rs.forEach(r=>{tot.b+=bruto(r);tot.c+=comissao(r);tot.l+=liquido(r);});
     const t=S.titular, fr=minhaFracao(), div=t&&t.ativo;
