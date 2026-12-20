@@ -425,7 +425,9 @@ a.btn{text-decoration:none}
  body.pres .prTab{font-size:10.5px} body.pres .prTab th,body.pres .prTab td{padding:5px 5px}
  body.pres #ovlPdfRes .modal{max-width:none;box-shadow:none;padding:0;max-height:none;overflow:visible}
  body.pres #ovlPdfRes h2,body.pres #ovlPdfRes .prCtrl,body.pres #ovlPdfRes .mfoot{display:none!important}
- body.pres #prDoc{max-height:none;overflow:visible;border:none;padding:0}
+ body.pres #prDoc{max-height:none!important;height:auto!important;overflow:visible!important;border:none!important;padding:0!important}
+ body.pres #ovlPdfRes,body.pres #ovlPdfRes .modal{position:static!important;inset:auto!important;transform:none!important;max-height:none!important;height:auto!important;overflow:visible!important;width:auto!important}
+ html:has(body.pres),body.pres{height:auto!important;overflow:visible!important}
  body.pres .prV,body.pres .prTab tr{break-inside:avoid}
  body.pres *{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
 .impBarra{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:0 0 12px}
@@ -4065,7 +4067,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.42 (dez/2026 · PDF da limpeza sem as faxinas que já passaram)';
+const NA_MARE_VERSAO='1.1.43 (dez/2026 · PDF de reservas e limpeza com todas as páginas)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
