@@ -4067,7 +4067,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.47 (dez/2026 · Horário de check-in/checkout vale também nos textos do guia)';
+const NA_MARE_VERSAO='1.1.48 (dez/2026 · Link do guia com ? — abre pela mensagem do Airbnb)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
@@ -6603,7 +6603,7 @@ function gB64u(u8){ let b=''; for(let i=0;i<u8.length;i+=8192) b+=String.fromCha
    Com ele, todo cliente tem link curto e foto própria, sem GitHub. Vazio = modo antigo (GitHub do Marcelo). */
 const GUIA_SERVIDOR='';
 function gSrv(){ let u=''; try{ u=localStorage.getItem('namare_srv')||''; }catch(e){} u=u||GUIA_SERVIDOR; return u&&!u.endsWith('/')?u+'/':u; }
-function gCurtoUrl(){ const c=S.guia&&S.guia.curto; if(!(c&&c.id&&c.k)) return ''; return (c.srv?gSrv():GUIA_CURTO)+'#'+c.id+'.'+c.k; }
+function gCurtoUrl(){ const c=S.guia&&S.guia.curto; if(!(c&&c.id&&c.k)) return ''; return c.srv?gSrv()+'#'+c.id+'.'+c.k:GUIA_CURTO+'?'+c.id+'.'+c.k; } // com ? e não #: o Airbnb (e outros apps) corta o que vem depois do # ao abrir o link
 function gCurtoArqUrl(c){ return c.srv?gSrv()+'d/'+c.id:GUIA_CURTO+c.id+'.json'; }
 let _srvStatus='';
 async function gSrvPublicar(r){ // cria (POST) ou atualiza (PUT) o guia no servidor do Na Maré
