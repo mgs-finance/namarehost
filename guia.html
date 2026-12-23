@@ -450,7 +450,7 @@ async function lerLink(b64){
   try{
     var d;
     if(mc){ // link curto: o guia fica num arquivo criptografado; a chave só existe no link
-      var r=await fetch('g/'+mc[1]+'.json',{cache:'no-cache'});
+      var r=await fetch('g/'+mc[1]+'.json?t='+Date.now(),{cache:'no-store'});
       if(!r.ok){ erroGuia('Este guia não está mais disponível. Peça ao anfitrião o link atualizado.'); return; }
       var f=await r.json();
       var key=await crypto.subtle.importKey('raw',b64u(mc[2]),'AES-GCM',false,['decrypt']);
