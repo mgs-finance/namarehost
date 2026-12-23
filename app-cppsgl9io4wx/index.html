@@ -4067,7 +4067,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.45 (dez/2026 · Parte de cada um nas reservas + carnê-leão com taxa real e sem exclusões de antes da locação)';
+const NA_MARE_VERSAO='1.1.46 (dez/2026 · Guia se atualiza sozinho com a versão publicada)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
@@ -4476,7 +4476,17 @@ function casa08SuaMesa(){ try{ if(AppState.casa08SuaMesa) return; let m=0;
     g.insta2tx='Um toque especial à mesa 🤍\nAs toalhas de mesa da Casa 08 foram confeccionadas sob medida pela Sua Mesa, marca especializada em roupas de mesa que valoriza a arte de receber com afeto.\nTodas as peças estão disponíveis para encomenda, com entrega para todo o Brasil.\nInstagram: @sua_mesa_\nwww.suamesaloja.com.br\nSua Mesa | Com afeto.'; m=1; });
   AppState.casa08SuaMesa=1; if(m) setTimeout(()=>{try{save()}catch(e){}},0); }catch(e){} }
 function casa08Porta(){ try{ AppState.casa08Porta=1; let m=0; (AppState.order||[]).forEach(id=>{ const X=AppState.props[id]; if(X&&X.guia&&/gaivotas|casa\s*0?8/i.test(((X.prop&&X.prop.nome)||'')+' '+(X.guia.wr||'')+' '+(X.guia.titulo||''))&&X.guia.linkPorta===undefined){ X.guia.linkPorta=1; m=1; } }); if(m) setTimeout(()=>{try{save()}catch(e){}},0); }catch(e){} }
-function render(){ if(!AppState.casa08Dez18) casa08Aplicar(); casa08Vagas(); if(!AppState.casa08SuaMesa) casa08SuaMesa(); if(!AppState.casa08Porta) casa08Porta();
+async function glPuxarAoAbrir(){ // ao abrir o app: se o guia publicado foi corrigido fora daqui e este aparelho não mudou nada, traz a versão nova
+  try{ const p=S.guia, c=p&&p.curto; if(!c||!c.id||!c.k||c.srv||!p.curtoPub) return;
+    const f=await (await fetch(gCurtoArqUrl(c)+'?t='+Date.now(),{cache:'no-store'})).json(), b=x=>Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')+'=='.slice(0,(4-x.length%4)%4)),ch=>ch.charCodeAt(0));
+    const key=await crypto.subtle.importKey('raw',b(c.k),'AES-GCM',false,['decrypt']); const pl=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(f.iv)},key,b(f.d));
+    const dg=gDig(await new Response(new Blob([pl]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
+    if(dg===p.curtoPub) return; const r=await guiaLinkMontar();
+    const c08=!AppState.casa08Guia1223&&/gaivotas|casa\s*0?8/i.test(((S.prop&&S.prop.nome)||'')+' '+(p.wr||'')+' '+(p.titulo||''));
+    if(r.dadosArq===p.curtoPub||c08){ AppState.casa08Guia1223=1; await gCurtoImportar(null,true); }
+  }catch(e){}
+}
+function render(){ if(!window._glPuxou){ window._glPuxou=1; setTimeout(glPuxarAoAbrir,2500); } if(!AppState.casa08Dez18) casa08Aplicar(); casa08Vagas(); if(!AppState.casa08SuaMesa) casa08SuaMesa(); if(!AppState.casa08Porta) casa08Porta();
   dreLimpa();
   aplicarModo();
   seguro(bannersRender);
@@ -6556,7 +6566,7 @@ const GUIA_LEITOR='https://mgs-finance.github.io/namarehost/guia.html';
 const GLINK_ITENS=['wifi','checkin','portao','chegar','casa','regras','tech','praia','rest','mercado','emerg','partida'];
 async function guiaLinkMontar(){ // LINK FIXO da casa: igual para todos os hóspedes (sem nome e sem código da porta)
   gMigra(); const g=JSON.parse(JSON.stringify(S.guia||{}));
-  ['fotos','resId','hosp','senha','pessoas','placa','linkFixo','linkFixoEm','linkFixoDados','linkArqDados','linkNFotos','curto','curtoDados','curtoEm'].forEach(k=>delete g[k]);
+  ['fotos','resId','hosp','senha','pessoas','placa','linkFixo','linkFixoEm','linkFixoDados','linkArqDados','linkNFotos','curto','curtoDados','curtoEm','curtoPub','curtoBaixadoEm'].forEach(k=>delete g[k]); // controles internos não vão no guia (senão cada publicação muda o próprio guia)
   const cb=document.getElementById('gLinkSenhas'); if(cb&&!cb.checked) g.senhaCond='';
   delete g.linkPorta; if(S.guia&&S.guia.linkPorta&&String(S.guia.senha||'').trim()) g.senha=String(S.guia.senha).trim(); // código da porta no link geral (opção do anfitrião)
   Object.keys(g.secs||{}).forEach(k=>{ if(!g.secs[k].on) delete g.secs[k]; });
@@ -6619,7 +6629,7 @@ function gCurtoColar(){
 function gDig(t){ let h=2166136261; for(let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return 'h'+h.toString(36)+'-'+t.length; } // impressão digital (só números e letras)
 let _gVerif='';
 
-async function gCurtoImportar(btn){ // traz para o app o guia que está publicado no link curto (ex.: editado em outro aparelho)
+async function gCurtoImportar(btn,silencioso){ // traz para o app o guia que está publicado no link curto (ex.: editado em outro aparelho)
   let c=S.guia&&S.guia.curto;
   if(!c||!c.k){ const u=prompt('Cole o link curto do guia (…/g/#ID.CHAVE):'); const m=String(u||'').match(/#([A-Za-z0-9]+)\.([A-Za-z0-9_-]+)/); if(!m) return; c={id:m[1],k:m[2]}; }
   const o=btn&&btn.textContent; if(btn) btn.textContent='⏳ Lendo…';
@@ -6632,7 +6642,7 @@ async function gCurtoImportar(btn){ // traz para o app o guia que está publicad
     const d=sanear(JSON.parse(_tx));
     if(!d||!d.g) throw new Error('arquivo sem guia');
     const nSec=Object.keys(d.g.secs||{}).length, nIt=(d.i||[]).length;
-    if(!confirm('Trazer o guia publicado para o app?\n\n'+nSec+' seções ligadas, '+nIt+' itens de "A casa", lugares, textos e patrocínio.\nO que está no app hoje é substituído. Nome do hóspede e código da porta de cada reserva continuam como estão.')){ if(btn) btn.textContent=o; return; }
+    if(!silencioso&&!confirm('Trazer o guia publicado para o app?\n\n'+nSec+' seções ligadas, '+nIt+' itens de "A casa", lugares, textos e patrocínio.\nO que está no app hoje é substituído. Nome do hóspede e código da porta de cada reserva continuam como estão.')){ if(btn) btn.textContent=o; return; }
     const G=S.guia, P=d.g, keep=['resId','hosp','senha','pessoas','placa','linkFixo','linkFixoEm','linkFixoDados','linkArqDados','linkNFotos','curto','curtoDados','curtoEm','curtoBaixadoEm','linkPorta','fotos','secs'];
     Object.keys(P).forEach(k=>{ if(!keep.includes(k)) G[k]=P[k]; });
     G.secs=G.secs||{}; Object.keys(G.secs).forEach(k=>{ if(!P.secs||!P.secs[k]) G.secs[k].on=0; });
@@ -6645,8 +6655,8 @@ async function gCurtoImportar(btn){ // traz para o app o guia que está publicad
     if(!G.curto&&c) G.curto={id:c.id,k:c.k};
     G.curtoPub=_dg; G.curtoDados=_dg; _ghStatus='';
     save(); rGuia(); try{ rInv2(); }catch(e){} setTimeout(()=>{try{guiaLinkGerar()}catch(e){}},50);
-    aviso('Guia trazido do link publicado.','ok');
-  }catch(e){ aviso('Não consegui ler o guia publicado: '+e.message,'err'); if(btn) btn.textContent=o; }
+    aviso(silencioso?'Guia atualizado com a versão publicada (corrigida em outro lugar).':'Guia trazido do link publicado.','ok'); return true;
+  }catch(e){ if(!silencioso) aviso('Não consegui ler o guia publicado: '+e.message,'err'); if(btn) btn.textContent=o; return false; }
 }
 
 async function gCurtoVerificar(forcar){ // confere no GitHub Pages se o arquivo do link curto existe e abre com a chave
@@ -6692,7 +6702,10 @@ async function gCurtoPublicar(r){ // envia g/<id>.json ao GitHub (Pages publica 
         const key=await crypto.subtle.importKey('raw',b(c.k),'AES-GCM',false,['decrypt']); const pl=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(f.iv)},key,b(f.d));
         remDg=gDig(await new Response(new Blob([pl]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()); }catch(e){} }
     // o guia publicado mudou fora deste aparelho (outro celular, outra cópia do app ou edição direta): não sobrescrever sem perguntar
-    if(remDg&&remDg!==r.dadosArq&&remDg!==S.guia.curtoPub&&!_ghForcar){ _ghStatus='conflito'; return false; }
+    if(remDg&&remDg!==r.dadosArq&&remDg!==S.guia.curtoPub&&!_ghForcar){
+      // nada mudou aqui desde a última publicação: a versão publicada é mais nova, então traz sem perguntar
+      if(S.guia.curtoPub&&r.dadosArq===S.guia.curtoPub&&await gCurtoImportar(null,true)){ _ghStatus='ok'; return true; }
+      _ghStatus='conflito'; return false; }
     _ghForcar=false;
     if(!g.ok&&(g.status===401||g.status===403)){ _ghStatus='A chave do GitHub não foi aceita (vencida ou sem permissão). Crie outra e cole de novo.'; return false; }
     const txt=await gCurtoCifrar(r);
