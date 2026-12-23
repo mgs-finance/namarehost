@@ -4067,7 +4067,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.46 (dez/2026 · Guia se atualiza sozinho com a versão publicada)';
+const NA_MARE_VERSAO='1.1.47 (dez/2026 · Horário de check-in/checkout vale também nos textos do guia)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
@@ -6564,12 +6564,19 @@ function mostrarApp(g,rotulo){
    A parte depois do "#" não é enviada a nenhum servidor. */
 const GUIA_LEITOR='https://mgs-finance.github.io/namarehost/guia.html';
 const GLINK_ITENS=['wifi','checkin','portao','chegar','casa','regras','tech','praia','rest','mercado','emerg','partida'];
+function guiaHorasNosTextos(g){ // o horário dos campos de check-in/checkout manda: corrige o mesmo horário escrito nos textos das seções
+  try{ const hr='(\\d{1,2}(?:[:h]\\d{2}|h)?)';
+    const tr=(id,re,h)=>{ if(h&&g.secs&&g.secs[id]&&g.secs[id].tx) g.secs[id].tx=g.secs[id].tx.replace(re,(m,a)=>a+h); };
+    tr('checkin',new RegExp('(check-?in\\s+a\\s+partir\\s+d[ae]s?\\s*)'+hr,'i'),String(g.hin||'').trim());
+    tr('partida',new RegExp('(check-?out\\s+at[eé]\\s+(?:[aà]s\\s*)?)'+hr,'i'),String(g.hout||'').trim());
+  }catch(e){} }
 async function guiaLinkMontar(){ // LINK FIXO da casa: igual para todos os hóspedes (sem nome e sem código da porta)
   gMigra(); const g=JSON.parse(JSON.stringify(S.guia||{}));
   ['fotos','resId','hosp','senha','pessoas','placa','linkFixo','linkFixoEm','linkFixoDados','linkArqDados','linkNFotos','curto','curtoDados','curtoEm','curtoPub','curtoBaixadoEm'].forEach(k=>delete g[k]); // controles internos não vão no guia (senão cada publicação muda o próprio guia)
   const cb=document.getElementById('gLinkSenhas'); if(cb&&!cb.checked) g.senhaCond='';
   delete g.linkPorta; if(S.guia&&S.guia.linkPorta&&String(S.guia.senha||'').trim()) g.senha=String(S.guia.senha).trim(); // código da porta no link geral (opção do anfitrião)
   Object.keys(g.secs||{}).forEach(k=>{ if(!g.secs[k].on) delete g.secs[k]; });
+  guiaHorasNosTextos(g);
   const capaUrl=S.guia&&S.guia.fotos&&S.guia.fotos.capa; if(fotoUrlOk(capaUrl)) g.fotos={capa:capaUrl,capaV:S.guia.fotos.capaV?1:0,secs:{}}; // foto por link vai até no link comprido
   const inv=((typeof invItens==='function')?invItens():[]).map(i=>({cat:i.cat,nome:i.nome,qtd:i.qtd,guia:1}));
   const d={v:1,g,p:{nome:(S.prop&&S.prop.nome)||'',cid:(S.prop&&S.prop.cid)||'',resp:(S.prop&&S.prop.resp)||''},i:inv};
@@ -6652,6 +6659,7 @@ async function gCurtoImportar(btn,silencioso){ // traz para o app o guia que est
     if(Array.isArray(d.i)&&Array.isArray(S.inv2)){ const nm=x=>String(x||'').trim().toLowerCase(), pub={}; d.i.forEach(i=>pub[nm(i.nome)]=i);
       S.inv2.forEach(i=>{ const q=pub[nm(i.nome)]; if(q){ i.guia=1; if(q.cat) i.cat=q.cat; if(q.qtd) i.qtd=q.qtd; delete pub[nm(i.nome)]; } else if(i.guia) i.guia=0; });
       Object.values(pub).forEach(q=>S.inv2.push({id:uid(),cat:q.cat||'Casa',nome:q.nome,qtd:q.qtd||1,guia:1})); }
+    if(P.senha&&G.linkPorta) G.senha=P.senha; // código da porta do link geral vem junto
     if(!G.curto&&c) G.curto={id:c.id,k:c.k};
     G.curtoPub=_dg; G.curtoDados=_dg; _ghStatus='';
     save(); rGuia(); try{ rInv2(); }catch(e){} setTimeout(()=>{try{guiaLinkGerar()}catch(e){}},50);
