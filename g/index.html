@@ -444,7 +444,7 @@ async function lerLink(b64){
 }
 (async function(){
   try{ if('../sw-guia.js' && 'serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('../sw-guia.js').catch(function(){}); }catch(e){}
-  var h=location.hash.replace(/^#/,''), m=h.match(/(?:^|&)g=([A-Za-z0-9_-]+)/), mc=h.match(/^([A-Za-z0-9]{6,16})\.([A-Za-z0-9_-]{16,64})(?:&|$)/);
+  var h=location.hash.replace(/^#/,''); if(!/^[A-Za-z0-9]{6,16}\.|(^|&)g=/.test(h)){ try{ var q=location.search.replace(/^\?/,''); try{q=decodeURIComponent(q)}catch(x){} q=q.replace(/^#/,''); if(/^[A-Za-z0-9]{6,16}\.|(^|&)g=/.test(q)) h=q; }catch(x){} } /* link com ? em vez de # (Airbnb e outros apps cortam o que vem depois do #) */ var m=h.match(/(?:^|&)g=([A-Za-z0-9_-]+)/), mc=h.match(/^([A-Za-z0-9]{6,16})\.([A-Za-z0-9_-]{16,64})(?:&|$)/);
   if(!m&&!mc){ erroGuia('O link chegou incompleto. Peça ao anfitrião para enviar de novo e toque nele inteiro.'); return; }
   if(typeof DecompressionStream==='undefined'){ erroGuia('Este navegador é antigo demais. Atualize o celular ou abra o link no Chrome ou no Safari atualizado.'); return; }
   try{
