@@ -1492,7 +1492,7 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
     </div>
     <div class="fr">
       <div class="f"><label>Data do recebimento <span style="font-weight:400;color:var(--muted)">(regime de caixa)</span></label><input id="rReceb" type="date">
-        <small style="display:block;font-size:11px;color:var(--muted);margin-top:4px">Deixe vazio para usar o check-in. Preencha quando o repasse cair em outro mês — é essa data que vale no carnê-leão.</small></div>
+        <small style="display:block;font-size:11px;color:var(--muted);margin-top:4px">Use a data em que o dinheiro <b>caiu na sua conta</b> (extrato do banco). O Airbnb mostra a data de envio; o crédito pode chegar dias depois, até no mês seguinte. Vazio = usa o check-in. É essa data que vale no carnê-leão.</small></div>
       <div class="f" id="recebAviso" style="display:none"></div>
     </div>
     <div id="rTimeline" style="margin:4px 0 10px"></div>
@@ -4086,7 +4086,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.49 (dez/2026 · Reservas: todos os hóspedes — agora, próximos e passados — em cartões no celular)';
+const NA_MARE_VERSAO='1.1.50 (dez/2026 · Carnê-leão explica a alíquota e avisa repasse perto da virada do mês)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
@@ -4390,6 +4390,17 @@ function imposto2026(base,rendTrib){
 // 1) aluguel bruto recebido  2) (−) exclusões pagas pelo locador (condomínio, IPTU, comissão/administração)
 // 3) = rendimento tributável  4) (−) desconto simplificado R$ 607,20 OU deduções legais (dependentes), o maior
 // 5) = base de cálculo  6) tabela progressiva  7) (−) redutor Lei 15.270 sobre o rendimento tributável  8) = DARF 0190
+function clFaixa(base){ // faixa da tabela progressiva mensal 2026 (Lei 15.191/2025; Lei 15.270/2025 só acrescenta o redutor)
+  const F=[[2428.80,0,'isento até R$ 2.428,80'],[2826.65,7.5,'de R$ 2.428,81 a R$ 2.826,65'],[3751.05,15,'de R$ 2.826,66 a R$ 3.751,05'],[4664.68,22.5,'de R$ 3.751,06 a R$ 4.664,68'],[Infinity,27.5,'acima de R$ 4.664,68']];
+  const f=F.find(x=>base<=x[0]); return {aliq:f[1],faixa:f[2]}; }
+function clExplica(A){ // texto simples: faixa, alíquota efetiva e por que o redutor deu o que deu
+  const F=clFaixa(A.base), pc=v=>v.toFixed(1).replace('.',',')+'%';
+  const ef=A.base>0?A.dev/A.base*100:0, efr=A.rec>0?A.dev/A.rec*100:0;
+  const red=A.rendTrib<=5000?'redutor zera o imposto (rendimento tributável até R$ 5.000)':A.rendTrib<=7350?'redutor parcial (rendimento tributável entre R$ 5.000 e R$ 7.350)':'sem redutor (rendimento tributável acima de R$ 7.350)';
+  return {F,ef,efr,red,txt:`Faixa: <b>${F.aliq?F.aliq.toString().replace('.',',')+'%':'isento'}</b> (base ${F.faixa}) · alíquota efetiva <b>${pc(ef)}</b> da base e <b>${pc(efr)}</b> do aluguel recebido · ${red}`}; }
+function clViradaMes(y,m){ // repasses datados nos últimos 3 dias do mês: o dinheiro pode cair na conta só no mês seguinte
+  const ult=new Date(y,m+1,0).getDate();
+  return (S.reservas||[]).filter(r=>r.st!=='cancelada'&&r.receb&&inMonth(r.receb,y,m)&&+r.receb.slice(8,10)>=ult-3); }
 function apurarCL(rec,excl){
   rec=Math.max(0,+rec||0); excl=Math.min(rec,Math.max(0,+excl||0));
   const rendTrib=rec-excl;
@@ -5938,6 +5949,9 @@ function rRadar(){
       break; // 1 aviso por vez evita poluir o radar
     }
   }
+  // repasse datado no fim do mês: confirmar no extrato se caiu neste mês ou no seguinte
+  S.reservas.filter(r=>r.st!=='cancelada'&&r.receb&&r.receb>=em(-20)&&r.receb<=em(10)&&!r.recebConf).forEach(r=>{ const ult=new Date(+r.receb.slice(0,4),+r.receb.slice(5,7),0).getDate();
+    if(+r.receb.slice(8,10)>=ult-3) its.push({ic:'tax',t:`🏦 Repasse de ${htmlEsc(r.hosp)} datado ${fdt(r.receb)} (fim do mês) — confira no extrato o dia em que caiu; se foi no mês seguinte, o imposto muda de mês`,a:`<button class="btn sm ghost" onclick="openReserva('${r.id}')">Ajustar</button>`}); });
   // regime de caixa: check-in nos últimos dias do mês sem data de recebimento informada
   S.reservas.filter(r=>r.st!=='cancelada'&&!r.receb).forEach(r=>{
     const dia=+r.checkin.slice(8,10), ultimoDia=new Date(+r.checkin.slice(0,4),+r.checkin.slice(5,7),0).getDate();
@@ -7577,11 +7591,12 @@ function prBlocoDivisao(P,rs,tot){
   const pc=x=>Math.round(x*100)+'%', P1=D.p1, P2=D.p2;
   let h=`<div class="prDiv"><b>Divisão do aluguel</b> (coproprietários): ${htmlEsc(P1.nome)} ${pc(P1.fr)} = <b>${fmt(tot.l*P1.fr)}</b> · ${htmlEsc(P2.nome)} ${pc(P2.fr)} = <b>${fmt(tot.l*P2.fr)}</b> (valores líquidos, depois da taxa do canal).</div>`;
   if(D.cl){
-    const L=(p,a)=>`<tr><td>${htmlEsc(p.nome)} (${pc(p.fr)})</td><td class="n">${fmt(a.rec)}</td><td class="n">${fmt(a.excl)}</td><td class="n">${fmt(a.base)}</td><td class="n"><b>${a.pagar>=10?fmt(a.pagar):'R$ 0,00'}</b></td></tr>`;
+    const L=(p,a)=>{const X=clExplica(a); return `<tr><td>${htmlEsc(p.nome)} (${pc(p.fr)})</td><td class="n">${fmt(a.rec)}</td><td class="n">${fmt(a.excl)}</td><td class="n">${fmt(a.base)}</td><td class="n">${X.F.aliq?X.F.aliq.toString().replace('.',',')+'%':'isento'}<br><span style="font-size:9.5px;color:#666">efetiva ${X.ef.toFixed(1).replace('.',',')}%</span></td><td class="n"><b>${a.pagar>=10?fmt(a.pagar):'R$ 0,00'}</b></td></tr>`;};
     h+=`<h3 style="font-size:13px;margin:14px 0 6px">Carnê-leão de ${MES[P.m].toLowerCase()} · cada um declara a sua parte no próprio CPF</h3>
-    <table class="prTab"><thead><tr><th>Quem</th><th class="n">Aluguel recebido no mês*</th><th class="n">Exclusões**</th><th class="n">Base de cálculo</th><th class="n">DARF estimado</th></tr></thead><tbody>${L(P1,D.cl[0])}${L(P2,D.cl[1])}</tbody></table>
+    <table class="prTab"><thead><tr><th>Quem</th><th class="n">Aluguel recebido no mês*</th><th class="n">Exclusões**</th><th class="n">Base de cálculo</th><th class="n">Alíquota (faixa)</th><th class="n">DARF estimado</th></tr></thead><tbody>${L(P1,D.cl[0])}${L(P2,D.cl[1])}</tbody></table>
     <div style="font-size:10.5px;color:#555;line-height:1.5;margin-top:6px">Vencimento do DARF: <b>${fdt(iso(D.venc))}/${D.venc.getFullYear()}</b> (último dia útil do mês seguinte). DARF abaixo de R$ 10,00 não é emitido e passa para o mês seguinte.
-    * Pelo mês em que o dinheiro entrou (regime de caixa). ** Taxa do canal e despesas dedutíveis do imóvel, na proporção de cada um (Lei 7.739/1989, art. 14; IN RFB 1.500/2014, art. 31). Carnê-leão: Lei 7.713/1988, art. 8º. Cálculo estimado com a tabela de 2026; o valor oficial é o do Carnê-Leão Web (Receita Federal). As deduções pessoais (dependentes, INSS, pensão) cadastradas no app são as suas; a outra pessoa confere as dela no Carnê-Leão Web.</div>`;
+    ${(()=>{const v=clViradaMes(P.y,P.m); return v.length?'<b>Atenção:</b> '+v.map(r=>htmlEsc(r.hosp)+' ('+fdt(r.receb)+')').join(', ')+' — repasse no fim do mês; confira no extrato se o dinheiro caiu neste mês ou no seguinte. ':'';})()}Alíquota: faixa da tabela mensal de 2026 em que cai a base; a efetiva é o DARF dividido pela base. Redutor da Lei 15.270/2025: zera o imposto até R$ 5.000 de rendimento tributável, parcial até R$ 7.350 e não se aplica acima disso.
+    * Pelo mês em que o dinheiro entrou na conta (regime de caixa). ** Taxa do canal e despesas dedutíveis do imóvel, na proporção de cada um (Lei 7.739/1989, art. 14; IN RFB 1.500/2014, art. 31). Carnê-leão: Lei 7.713/1988, art. 8º. Cálculo estimado com a tabela de 2026; o valor oficial é o do Carnê-Leão Web (Receita Federal). As deduções pessoais (dependentes, INSS, pensão) cadastradas no app são as suas; a outra pessoa confere as dela no Carnê-Leão Web.</div>`;
   }
   h+=`<div class="prDiv" style="background:#E8F4F2;margin-top:12px"><b>Repasse:</b> ${htmlEsc(D.rec.nome)} recebeu o valor do canal e envia a ${htmlEsc(D.outro.nome)} <b>${fmt(D.rep)}</b> (${pc(D.outro.fr)} do líquido) por Pix, com a descrição "Repasse aluguel ${htmlEsc(S.prop.nome||'imóvel')} ${P.mes?MES[P.m].toLowerCase()+'/'+P.y:''}". Guarde o comprovante.</div>`;
   return h;
@@ -8295,6 +8310,7 @@ function rFechamento(){
     body.innerHTML=`
     ${(d.fixDed===0&&!d.despDed)?`<div class="note" style="border-color:#E6C77A;background:#FFF7E0;margin-bottom:10px">⚠️ <b>Nenhuma despesa dedutível neste mês.</b> Condomínio e IPTU estão zerados em Ajustes e não há despesa dedutível lançada. Se você paga condomínio, IPTU ou outras despesas ligadas ao aluguel, lance agora: elas reduzem a base do carnê-leão. Confirme com seu contador o que se aplica ao seu caso. <button class="btn sm ghost" style="margin-left:6px" onclick="document.querySelector('#nav button[data-t=cfg]').click()">Abrir Ajustes</button></div>`:''}
     ${fr<1?`<div class="note" style="border-color:rgba(23,112,138,.35);background:rgba(23,112,138,.08);margin-bottom:10px">Fechando <b>sua parte (${t.pct}%)</b> no seu CPF. ${t.n2||'O(a) coproprietário(a)'} fecha os outros ${100-t.pct}% no CPF dele(a), separadamente.</div>`:''}
+    ${(()=>{const v=clViradaMes(refY,refM); return v.length?`<div class="note" style="margin-bottom:10px;border-color:rgba(245,176,46,.6);background:rgba(245,176,46,.12)">⚠️ <b>Confira no extrato do banco:</b> ${v.map(r=>htmlEsc(r.hosp)+' ('+fdt(r.receb)+')').join(', ')} ${v.length>1?'têm':'tem'} repasse no fim do mês. Vale a data em que o dinheiro <b>caiu na conta</b>; se caiu no mês seguinte, ajuste o campo "Data do recebimento" na reserva — o imposto muda de mês.<div style="margin-top:6px">${v.map(r=>`<button class="btn sm ghost" onclick="openReserva('${r.id}')">Ajustar ${htmlEsc(String(r.hosp).split(' ')[0])}</button>`).join(' ')}</div></div>`:''})()}
     <div class="note blue" style="margin-bottom:12px">Abra <b>gov.br → e-CAC → Meu Imposto de Renda → Carnê-Leão</b>, escolha <b>${MES[refM]}/${refY}</b> e preencha exatamente assim:</div>
     <div class="fcampo"><div class="fl"><b>1. Rendimento recebido</b><small>Ficha "Rendimentos" → tipo <i>Aluguéis</i> → origem <i>Pessoa Física</i> (pode deixar o CPF em branco)</small></div>
       <span class="fv">${num(A.rec)}</span><button onclick="copiaVal('${num(A.rec)}',this)">copiar</button></div>
@@ -8303,7 +8319,7 @@ function rFechamento(){
       <span class="fv">${num(A.excl)}</span><button onclick="copiaVal('${num(A.excl)}',this)">copiar</button></div>
     <div class="fcampo"><div class="fl"><b>3. Apuração: desconto simplificado</b><small>Na tela de apuração, o Carnê-Leão Web abate ${A.usouSimpl?'o desconto simplificado de R$ 607,20':'as deduções legais'} do rendimento tributável de ${fmt(A.rendTrib)}. Confira se bate.</small></div>
       <span class="fv">${num(A.dedApl)}</span></div>
-    <div class="fcampo"><div class="fl"><b>4. Base de cálculo · redutor</b><small>Tabela sobre a base = ${fmt(A.tab)} · redutor da Lei 15.270 sobre o rendimento tributável = −${fmt(A.red)}</small></div>
+    <div class="fcampo"><div class="fl"><b>4. Base de cálculo · redutor</b><small>Tabela sobre a base = ${fmt(A.tab)} · redutor da Lei 15.270 sobre o rendimento tributável = −${fmt(A.red)}<br>${clExplica(A).txt}</small></div>
       <span class="fv">${num(base)}</span></div>
     <div class="fcampo"><div class="fl"><b>5. DARF a pagar (código 0190)</b><small>${I.dev>0&&I.dev<10?'Abaixo de R$ 10,00 não se emite DARF: o valor é somado ao imposto do mês seguinte.':'vencimento '+venc.toLocaleDateString('pt-BR')+' — atraso: multa de 0,33% ao dia (até 20%) + juros Selic'}</small></div>
       <span class="fv" style="color:${I.dev>0?'var(--solTxt)':'var(--ok)'}">${I.dev>0?num(I.dev):'ISENTO'}</span>
