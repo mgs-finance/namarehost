@@ -100,6 +100,23 @@ td{padding:11px 10px;border-bottom:1px solid #EDF3F1;font-size:13.5px;vertical-a
 tr:last-child td{border-bottom:none}
 td .b{font-weight:600}
 .tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px}
+#resFiltros{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
+#resFiltros .chip{border:1px solid var(--line,#dfe6e8);background:#fff;border-radius:99px;padding:7px 12px;font:600 13px inherit;color:inherit;cursor:pointer}
+#resFiltros .chip.on{background:#14434F;border-color:#14434F;color:#fff}
+#resBusca{flex:1 1 160px;min-width:140px;border:1px solid var(--line,#dfe6e8);border-radius:10px;padding:8px 10px}
+#resResumoLista{font-size:12.5px;color:var(--muted);margin:-4px 0 10px}
+#resCards{display:none}
+.rgh{font:700 12px inherit;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.rc{border:1px solid var(--line,#dfe6e8);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
+.rc.agora{border-color:#2E9E5B;box-shadow:0 0 0 2px rgba(46,158,91,.15)}.rc.pass{opacity:.85}.rc.canc{opacity:.55}
+.rc .t{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.rc .t b{font-size:15.5px}
+.rc .pl{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;background:#EEF3F4;color:#14434F}
+.rc.agora .pl{background:#E3F4EA;color:#1F7A45}.rc.prox .pl{background:#FFF4DC;color:#8A5A00}
+.rc .m{font-size:13px;color:var(--muted);margin-top:4px}.rc .v{font-size:13px;margin-top:6px}
+.rc .b{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.rc .b button{font-size:13px;padding:8px 10px}
+tr.rgr td{background:#F3F7F8;font:700 11.5px inherit;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.resPular{display:none}
+@media (max-width:760px){ #resTabWrap{display:none} #resCards{display:block} .resPular{display:block;width:100%;margin:0 0 12px} }
 .tag.airbnb{background:#FDE8E4;color:#C2402F}
 .tag.booking{background:#E3EDFB;color:#1D5BB8}
 .tag.direto{background:#E2F3EA;color:#1E7A4F}
@@ -680,6 +697,7 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
 
   <!-- ================= RESERVAS ================= -->
   <section id="tab-reservas" class="hide">
+    <button class="btn resPular" onclick="AppState.resFiltro='todas';rReservas();document.getElementById('resFiltros').scrollIntoView({behavior:'smooth',block:'start'})">👥 Ver todos os hóspedes ↓</button>
     <div class="grid g32 sec">
       <div class="card">
         <h3 id="calTitle">Calendário</h3>
@@ -711,8 +729,9 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
       </details>
     </div>
     <div class="card">
-      <div class="sech"><h2>Reservas do mês</h2><div style="display:flex;gap:8px"><button class="btn sm ghost" onclick="document.getElementById('csvFile').click()">📥 Importar CSV</button><button class="btn sm ghost" onclick="csvAjuda()" title="Como baixar o arquivo do Airbnb">?</button><input type="file" id="csvFile" accept=".csv,text/csv" style="display:none"><button class="btn sm ghost" onclick="document.getElementById('icsFile').click()">🔗 Sincronizar .ics de outro canal</button><input type="file" id="icsFile" accept=".ics,text/calendar" style="display:none"><button class="btn sm ghost" onclick="expIcs(this)">📅 Exportar agenda (.ics)</button><button class="btn sm ghost" onclick="expLembretes(this)" title="Arquivo de calendário com alarme: DARF, check-ins e viradas">🔔 Lembretes</button><button class="btn sm ghost" onclick="openPdfRes('completo')" title="Lista das reservas em PDF, com valores">📄 PDF</button><button class="btn sm ghost" onclick="openBloqueio(null,pick||undefined)">🔒 Bloquear datas</button><button class="btn sm" onclick="openReserva(null,pick||undefined)">+ Nova reserva</button></div></div>
-      <div style="overflow-x:auto"><table><thead><tr>
+      <div class="sech"><h2>Reservas</h2><div style="display:flex;gap:8px"><button class="btn sm ghost" onclick="document.getElementById('csvFile').click()">📥 Importar CSV</button><button class="btn sm ghost" onclick="csvAjuda()" title="Como baixar o arquivo do Airbnb">?</button><input type="file" id="csvFile" accept=".csv,text/csv" style="display:none"><button class="btn sm ghost" onclick="document.getElementById('icsFile').click()">🔗 Sincronizar .ics de outro canal</button><input type="file" id="icsFile" accept=".ics,text/calendar" style="display:none"><button class="btn sm ghost" onclick="expIcs(this)">📅 Exportar agenda (.ics)</button><button class="btn sm ghost" onclick="expLembretes(this)" title="Arquivo de calendário com alarme: DARF, check-ins e viradas">🔔 Lembretes</button><button class="btn sm ghost" onclick="openPdfRes('completo')" title="Lista das reservas em PDF, com valores">📄 PDF</button><button class="btn sm ghost" onclick="openBloqueio(null,pick||undefined)">🔒 Bloquear datas</button><button class="btn sm" onclick="openReserva(null,pick||undefined)">+ Nova reserva</button></div></div>
+      <div id="resFiltros"></div><div id="resResumoLista"></div><div id="resCards"></div>
+      <div id="resTabWrap" style="overflow-x:auto"><table><thead><tr>
         <th>Hóspede</th><th>Canal</th><th>Check-in</th><th>Check-out</th><th>Noites</th><th>Bruto</th><th>Comissão</th><th>Líquido</th><th id="thParte" style="display:none">Parte de cada um</th><th>Status</th><th></th>
       </tr></thead><tbody id="tbRes"></tbody></table></div>
     </div>
@@ -4067,7 +4086,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.48 (dez/2026 · Link do guia com ? — abre pela mensagem do Airbnb)';
+const NA_MARE_VERSAO='1.1.49 (dez/2026 · Reservas: todos os hóspedes — agora, próximos e passados — em cartões no celular)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
@@ -4614,16 +4633,63 @@ function rReservas(){
   // tabela
   const tb=document.getElementById('tbRes');
   { const th=document.getElementById('thParte'), t=S.titular; if(th){ th.style.display=(t&&t.ativo)?'':'none'; th.textContent=(t&&t.ativo)?'Parte de cada um ('+Math.round(minhaFracao()*100)+'/'+(100-Math.round(minhaFracao()*100))+')':''; } }
-  const rs=S.reservas.filter(r=>inMonth(r.checkin,ym.y,ym.m)).sort((a,b)=>a.checkin.localeCompare(b.checkin));
-  tb.innerHTML=rs.length?rs.map(r=>`<tr>
-    <td class="b">${r.hosp}${viradaMesmoDia(r)?' <span class="tag pend" title="Outro hóspede entra no dia em que este sai">⚡ virada no mesmo dia</span>':''}</td><td><span class="tag ${r.canal}">${r.canal}</span></td>
+  const L=resLista(); rResCards(L); const rs=L.lista;
+  tb.innerHTML=rs.length?rs.map((r,i)=>`${L.grupos&&(i===0||resSit(rs[i-1])!==resSit(r))?'<tr class="rgr"><td colspan="11">'+RES_GRUPO[resSit(r)]+'</td></tr>':''}<tr>
+    <td class="b">${htmlEsc(r.hosp)}${viradaMesmoDia(r)?' <span class="tag pend" title="Outro hóspede entra no dia em que este sai">⚡ virada no mesmo dia</span>':''}</td><td><span class="tag ${r.canal}">${r.canal}</span></td>
     <td class="num">${fdt(r.checkin)}</td><td class="num">${fdt(r.checkout)}</td><td class="num">${noites(r)}</td>
     <td class="num">${fmt(bruto(r))}</td><td class="num" style="color:var(--bad)">${fmt(comissao(r))}</td>
     <td class="num b">${fmt(liquido(r))}</td>
     ${resParteTd(r)}
     <td><span class="tag ${r.st==='cancelada'?'canc':r.st==='concluida'?'ok':'pend'}">${r.st}</span></td>
     <td style="white-space:nowrap"><button class="icobtn" onclick="openMsg('${r.id}')" title="Mensagem WhatsApp">💬</button><button class="icobtn" onclick="openCtr('${r.id}')" title="Contrato de temporada">📄</button><button class="icobtn" onclick="openReserva('${r.id}')" title="Editar">✎</button><button class="icobtn" onclick="delReserva('${r.id}',this)" title="Excluir (toque 2x)">✕</button></td>
-  </tr>`).join(''):'<tr><td colspan="11"><div class="empty">Nenhuma reserva com check-in neste mês.</div></td></tr>';
+  </tr>`).join(''):'<tr><td colspan="11"><div class="empty">'+L.vazio+'</div></td></tr>';
+}
+
+// ===== Lista de reservas: hospedado agora, próximas e passadas (cartões no celular) =====
+const RES_GRUPO={agora:'🟢 Hospedado agora',prox:'⏳ Próximas',pass:'✓ Já passaram',canc:'✕ Canceladas'};
+function resSit(r){ const h=iso(new Date()); if(r.st==='cancelada') return 'canc'; if(r.checkin<=h&&h<r.checkout) return 'agora'; return r.checkin>h?'prox':'pass'; }
+function resDias(a,b){ return Math.round((pd(b)-pd(a))/864e5); }
+function resLista(){
+  const f=AppState.resFiltro||'todas', q=String(AppState.resBusca||'').trim().toLowerCase(), h=iso(new Date());
+  const all=(S.reservas||[]).filter(r=>!q||String(r.hosp||'').toLowerCase().includes(q)||String(r.cod||'').toLowerCase().includes(q));
+  const ord={agora:0,prox:1,pass:2,canc:3};
+  const cmp=(a,b)=>{ const sa=resSit(a),sb=resSit(b); if(sa!==sb) return ord[sa]-ord[sb]; return sa==='prox'||sa==='agora'?a.checkin.localeCompare(b.checkin):b.checkin.localeCompare(a.checkin); };
+  let lista, grupos=false, vazio='Nenhuma reserva.';
+  if(f==='mes'){ lista=all.filter(r=>inMonth(r.checkin,ym.y,ym.m)).sort((a,b)=>a.checkin.localeCompare(b.checkin)); vazio='Nenhuma reserva com check-in em '+MES[ym.m]+'.'; }
+  else if(f==='todas'){ lista=all.slice().sort(cmp); grupos=true; }
+  else { lista=all.filter(r=>resSit(r)===f).sort(cmp); vazio={agora:'Ninguém hospedado hoje.',prox:'Nenhuma reserva futura.',pass:'Nenhum hóspede passado ainda.'}[f]||vazio; }
+  if(q&&!lista.length) vazio='Nenhum hóspede com “'+htmlEsc(q)+'”.';
+  const cont={agora:0,prox:0,pass:0}; (S.reservas||[]).forEach(r=>{ const s=resSit(r); if(s in cont) cont[s]++; });
+  return {lista,grupos,vazio,f,cont};
+}
+function resFiltro(f){ AppState.resFiltro=f; save(); rReservas(); }
+function resCopiarLink(id,b){
+  const r=S.reservas.find(x=>x.id===id); const base=gLinkBase();
+  if(!r||!base){ aviso('Gere o link do guia primeiro (Guia do Hóspede → Gerar / atualizar link do guia).','err'); return; }
+  const g=S.guia||{}, cod=g.linkPorta?g.senha:(r.codAcesso||'');
+  const u=guiaLinkHosp(base,r.hosp,cod), ok=()=>aviso('Link do guia de '+String(r.hosp).split(' ')[0]+' copiado.','ok');
+  try{ navigator.clipboard.writeText(u).then(ok,()=>prompt('Copie o link:',u)); }catch(e){ prompt('Copie o link:',u); }
+}
+function rResCards(L){
+  const fb=document.getElementById('resFiltros'), cd=document.getElementById('resCards'), rs=document.getElementById('resResumoLista'); if(!fb||!cd) return;
+  const ch=(k,t)=>`<button class="chip ${L.f===k?'on':''}" onclick="resFiltro('${k}')">${t}</button>`;
+  if(document.activeElement!==document.getElementById('resBusca')){
+    fb.innerHTML=ch('todas','Todas')+ch('agora','Agora'+(L.cont.agora?' · '+L.cont.agora:''))+ch('prox','Próximas · '+L.cont.prox)+ch('pass','Passadas · '+L.cont.pass)+ch('mes','Mês do calendário')
+      +`<input id="resBusca" type="search" placeholder="🔍 Buscar hóspede" value="${htmlEsc(AppState.resBusca||'')}" oninput="AppState.resBusca=this.value;rReservas()">`;
+  }
+  const v=L.lista.filter(r=>r.st!=='cancelada'), n=v.reduce((a,r)=>a+noites(r),0), liq=v.reduce((a,r)=>a+liquido(r),0);
+  rs.textContent=v.length?(v.length+(v.length>1?' hospedagens':' hospedagem')+' · '+n+' noites · líquido '+fmt(liq)):'';
+  const h=iso(new Date()), t=S.titular, at=t&&t.ativo, fr=at?minhaFracao():1, n1=at?(t.n1||'Você').split(/\s+/)[0]:'', n2=at?(t.n2||'Coproprietário').split(/\s+/)[0]:'';
+  const pill=r=>{ const s=resSit(r); if(s==='canc') return 'cancelada';
+    if(s==='agora'){ const d=resDias(h,r.checkout); return d<=0?'sai hoje':d===1?'sai amanhã':'sai em '+d+' dias'; }
+    if(s==='prox'){ const d=resDias(h,r.checkin); return d===0?'entra hoje':d===1?'entra amanhã':'entra em '+d+' dias'; }
+    const d=resDias(r.checkout,h); return d===0?'saiu hoje':d===1?'saiu ontem':'saiu há '+d+' dias'; };
+  cd.innerHTML=L.lista.length?L.lista.map((r,i)=>{ const s=resSit(r), l=liquido(r);
+    return (L.grupos&&(i===0||resSit(L.lista[i-1])!==s)?'<div class="rgh">'+RES_GRUPO[s]+'</div>':'')+
+    `<div class="rc ${s}"><div class="t"><b>${htmlEsc(r.hosp)}</b><span class="pl">${pill(r)}</span></div>
+     <div class="m">${fdt(r.checkin)} → ${fdt(r.checkout)} · ${noites(r)} noite${noites(r)===1?'':'s'}${r.pes?' · '+r.pes+' pessoas':''} · <span class="tag ${htmlEsc(r.canal)}">${htmlEsc(r.canal)}</span>${viradaMesmoDia(r)?' · <span class="tag pend">⚡ virada no mesmo dia</span>':''}</div>
+     ${s==='canc'?'':`<div class="v">Líquido <b>${fmt(l)}</b>${at?` · ${htmlEsc(n1)} <b>${fmt(l*fr)}</b> · ${htmlEsc(n2)} <b>${fmt(l*(1-fr))}</b>`:''}${r.receb?` <span style="color:var(--muted)">· pago ${fdt(r.receb)}</span>`:''}</div>`}
+     <div class="b">${s==='prox'||s==='agora'?`<button class="btn sm" onclick="resCopiarLink('${r.id}',this)">🔗 Link do guia</button>`:''}<button class="btn sm ghost" onclick="openMsg('${r.id}')" title="Mensagem">💬</button><button class="btn sm ghost" onclick="openReserva('${r.id}')" title="Editar">✎ Editar</button><button class="btn sm ghost" onclick="openCtr('${r.id}')">📄</button><button class="btn sm ghost" onclick="delReserva('${r.id}',this)" title="Excluir (toque 2x)">✕</button></div></div>`; }).join(''):'<div class="empty">'+L.vazio+'</div>';
 }
 
 function rFin(){
@@ -6070,7 +6136,8 @@ function rGuia(){ setTimeout(()=>{try{rGuiaExtras()}catch(e){}},0);
   if(!sel._b){ sel._b=1; sel.addEventListener('change',()=>{
     p.resId=sel.value;
     const r=S.reservas.find(x=>x.id===sel.value);
-    if(r){ p.hosp=r.hosp; p.senha=r.codAcesso||(r.codAcesso=codPadrao(r.tel)); p.pessoas=r.pes?String(r.pes):''; p.placa=''; } setTimeout(()=>{try{guiaLinkRender()}catch(e){}},0);
+    if(r){ p.hosp=r.hosp; if(p.linkPorta&&p.senha) r.codAcesso=p.senha; else p.senha=r.codAcesso||(r.codAcesso=codPadrao(r.tel)); // código fixo da casa no link geral: não troca pelo do celular do hóspede
+      p.pessoas=r.pes?String(r.pes):''; p.placa=''; } setTimeout(()=>{try{guiaLinkRender()}catch(e){}},0);
     save(); rGuia();
   }); }
   // temas
