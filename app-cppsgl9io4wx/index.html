@@ -489,6 +489,7 @@ a.btn{text-decoration:none}
 .plk .pw{font-size:22px;font-weight:700;word-break:break-all}
 .plk .pw small{display:block;font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#6B7F84;margin-bottom:2px}
 .plk .band{position:absolute;left:0;right:0;top:0;height:10px;background:linear-gradient(90deg,#17708A,#F5B02E)}
+@media print{ #toast{display:none!important} }
 @media print{ body.pplc .app,body.pplc nav{display:none!important} body.pplc #ovlPlacas{position:static;display:block!important;background:#fff;padding:0} body.pplc #ovlPlacas .modal{max-width:none;box-shadow:none;padding:0;max-height:none;overflow:visible;border-radius:0} body.pplc #ovlPlacas .mfoot,body.pplc #ovlPlacas>.modal>div:first-child{display:none!important} body.pplc #plDoc{max-height:none!important;overflow:visible!important;background:#fff!important;padding:0!important} body.pplc .plk{max-width:none;width:210mm;height:297mm;aspect-ratio:auto;margin:0;box-shadow:none;border-radius:0;page-break-after:always;break-after:page;padding:20mm 18mm} body.pplc .plk h3{font-size:44px} body.pplc .plk .pb{font-size:20px} body.pplc .plk .pk{font-size:13px} body.pplc .plk .pw{font-size:32px} body.pplc .plk .pf{font-size:11px} @page{size:A4;margin:0} }
 @media print{ body.prel .app,body.prel nav{display:none!important} body.prel #ovlRel{position:static;display:block!important;background:#fff;padding:0} body.prel #ovlRel .modal{max-width:none;box-shadow:none;max-height:none;overflow:visible;padding:0} body.prel #ovlRel select,body.prel #ovlRel .mfoot{display:none!important} }
 .relh{font-family:'Sora';font-weight:700;font-size:20px;margin-bottom:2px}
@@ -1191,6 +1192,7 @@ body.essencial #nav button[data-t=sim],body.essencial #nav button[data-t=sh]{dis
       <div class="f"><label>Contatos extras (um por linha, ex.: Portaria — (12) 3000-0000)</label><textarea id="plContatos" rows="2"></textarea></div>
       <div id="plSel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px 14px;margin:6px 0 10px"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="openPlacas()">Ver e imprimir placas</button></div>
+      <p class="sub" style="font-size:12px;color:var(--muted);margin-top:8px">📍 Cole as placas com QR <b>dentro da casa</b>: o QR do guia abre o check-in com o código da porta, e o do Wi-Fi conecta direto.</p>
     </div>
 
   </section>
@@ -4086,7 +4088,7 @@ var qrcode = function() {
 <script>
 /* ================= ESTADO ================= */
 const KEY='mareGT_v1';
-const NA_MARE_VERSAO='1.1.50 (dez/2026 · Carnê-leão explica a alíquota e avisa repasse perto da virada do mês)';
+const NA_MARE_VERSAO='1.1.51 (dez/2026 · Placa com QR do guia do hóspede)';
 const CATS=[
   ['adm','Comissão/administração',true],['condominio','Condomínio',true],['iptu','IPTU',true],
   ['limpeza','Limpeza',false],['lavanderia','Lavanderia',false],['empregada','Empregada/diarista',false],['manutencao','Manutenção',false],
@@ -5551,12 +5553,12 @@ const PL_PADRAO={
   lixo:'Separe o lixo reciclável do orgânico\nDeixe os sacos no local indicado\nNão jogue objetos em ralos e vasos sanitários',
   contatos:''
 };
-const PL_TIPOS=[['wifi','Wi-Fi com QR'],['bemvindo','Boas-vindas'],['regras','Regras da casa'],['checkout','Check-out em passos'],['silencio','Silêncio e vizinhança'],['lixo','Lixo e reciclagem'],['contatos','Contatos e emergência'],['whats','QR do WhatsApp'],['dicas','QR das dicas locais']];
+const PL_TIPOS=[['wifi','Wi-Fi com QR'],['guia','QR do guia do hóspede'],['bemvindo','Boas-vindas'],['regras','Regras da casa'],['checkout','Check-out em passos'],['silencio','Silêncio e vizinhança'],['lixo','Lixo e reciclagem'],['contatos','Contatos e emergência'],['whats','QR do WhatsApp'],['dicas','QR das dicas locais']];
 function plDados(){ if(!S.placas||typeof S.placas!=='object') S.placas={}; if(!S.placas.sel) S.placas.sel={wifi:1,regras:1,checkout:1,contatos:1}; return S.placas; }
 function plTxt(k){ const P=plDados(); return (P[k]!==undefined&&P[k]!==null&&String(P[k]).trim()!=='')?P[k]:PL_PADRAO[k]; }
 function plEsc(s){ return String(s===undefined||s===null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function plLinhas(t){ return String(t||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean); }
-function plWifiPayload(ssid,senha){ const e=s=>String(s).replace(/([\;,:"])/g,'\\$1'); return 'WIFI:T:'+(senha?'WPA':'nopass')+';S:'+e(ssid)+';'+(senha?'P:'+e(senha)+';':'')+';'; }
+function plWifiPayload(ssid,senha){ const e=s=>String(s).replace(/([\\;,:"])/g,'\\$1'); return 'WIFI:T:'+(senha?'WPA':'nopass')+';S:'+e(ssid)+';'+(senha?'P:'+e(senha)+';':'')+';'; }
 function plQrSvg(texto){
   if(!texto||typeof qrcode!=='function') return '';
   try{
@@ -5576,6 +5578,8 @@ function plMonta(k){
   const G=S.guia||{}, ul=t=>'<ul>'+plLinhas(t).map(x=>'<li>'+plEsc(x)+'</li>').join('')+'</ul>';
   if(k==='wifi'){ if(!G.wr) return ''; const qr=plQrSvg(plWifiPayload(G.wr,G.ws||''));
     return plPagina('Conecte-se','Wi-Fi da casa',`<div class="pq">${qr}<small style="color:#6B7F84">Aponte a câmera do celular para conectar</small></div><div class="pw"><small>Rede</small>${plEsc(G.wr)}</div>${G.ws?`<div class="pw"><small>Senha</small>${plEsc(G.ws)}</div>`:''}`); }
+  if(k==='guia'){ let u=''; try{ u=(S.guia&&S.guia.curto)?gCurtoUrl():''; }catch(e){} if(!u) return '';
+    return plPagina('Bem-vindos','A casa explicada no seu celular',`<div class="pq">${plQrSvg(u)}<small style="color:#6B7F84">Aponte a câmera do celular</small></div><p style="font-size:1.05em;text-align:center">Wi-Fi, check-in e check-out, regras, dicas da região e contatos.</p>`,'Guia do hóspede · Na Maré'); }
   if(k==='bemvindo'){ const msg=G.msg||'Que bom ter você aqui! Sinta-se em casa.'; return plPagina('Boas-vindas',G.titulo||'Sua estadia começa aqui',`<p style="font-size:1.1em">${plEsc(msg)}</p>${G.end?`<div class="pw" style="font-size:.8em"><small>Endereço</small>${plEsc(G.end)}</div>`:''}${G.tel?`<div class="pw" style="font-size:.8em"><small>Fale com o anfitrião</small>${plEsc(G.tel)}</div>`:''}`); }
   if(k==='regras') return plPagina('Para uma boa estadia','Regras da casa',ul(plTxt('regras')));
   if(k==='checkout') return plPagina('Na hora de ir','Check-out em passos','<ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px">'+plLinhas(plTxt('checkout')).map(x=>'<li>'+plEsc(x)+'</li>').join('')+'</ol>');
